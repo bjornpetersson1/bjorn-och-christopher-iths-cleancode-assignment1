@@ -17,6 +17,13 @@ Några saker som är fel:
 
 ## 1. Säkerhetsnätet
 - Vilka av de befintliga testerna litade du på, och vilka gjorde du inte? Varför?
+    PricingTests 1-3
+        Bra: Beskrivande namn
+        Dåligt: Hårdkodat pris. Bara ett värde per typ. VIP förklarar inte varför VIP betalar 105. Bode använda decimal när det handlar om pengar.
+    CrmServiceTests 1: Dåligt: Kontrollerar bara om svaret är en single, inte om single stämmer.
+    CrmServiceTests 2: Dåligt: Resultatet anna kan komma från namn eller email. Vad händer om någon heter Johanna?
+    CrmServiceTests 2: Dåligt: Cecilia är ID 3 om varje ny Customer är id++. Namnet på testet beskriver resultatet och inte regeln.
+
 - Fanns det tester som var gröna men som egentligen låste ett fel? Ge exempel och förklara hur du upptäckte det.
 - Vilka tester skrev ni själva, och vad låste de?
 

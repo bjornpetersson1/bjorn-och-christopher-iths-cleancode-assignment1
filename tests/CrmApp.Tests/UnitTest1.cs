@@ -1,7 +1,9 @@
 using CrmApp;
 
 namespace CrmApp.Tests;
-
+//Christopher tar PricingTests
+//Bra: Beskrivande namn
+//Dåligt: Hårdkodat pris. Bara ett värde per typ. VIP förklarar inte varför VIP betalar 105. Bode använda decimal när det handlar om pengar.
 public class PricingTests
 {
     [Fact]
@@ -70,7 +72,8 @@ public class CrmServiceTests
         };
         Store.Notes = new List<Note>();
     }
-
+//Christopher
+//Dåligt: Kontrollerar bara om svaret är en single, inte om single stämmer.
     [Fact]
     public void Search_finds_customer_by_company()
     {
@@ -78,7 +81,8 @@ public class CrmServiceTests
 
         Assert.Single(result);
     }
-
+//Christopher
+// Dåligt: Resultatet anna kan komma från namn eller email. Vad händer om någon heter Johanna?
     [Fact]
     public void Search_finds_customer_by_name_in_any_case()
     {
@@ -86,7 +90,8 @@ public class CrmServiceTests
 
         Assert.Single(result);
     }
-
+//Christopher
+// Dåligt: Cecilia är ID 3 om varje ny Customer är id++. Namnet på testet beskriver resultatet och inte regeln.
     [Fact]
     public void Add_after_delete_gives_the_new_customer_id_3()
     {
