@@ -15,49 +15,70 @@ Några saker som är fel:
 - Kan mata in ett minusvärde som pris
 - Både Namn och Företag kan vara tomma fält när en ny kund skapas
 
-## 1. Säkerhetsnätet
-- Vilka av de befintliga testerna litade du på, och vilka gjorde du inte? Varför?
-- Fanns det tester som var gröna men som egentligen låste ett fel? Ge exempel och förklara hur du upptäckte det.
+### 2. Säkerhetsnät
+Tre test failar:
+    Email_without_domain_is_invalid
+    Search_finds_customer_by_name_in_any_case
+    Add_gives_every_customer_a_unique_id
+
+
+Det finns redan några tester. **Lita inte blint på dem.** Läs dem, kör dem och bedöm dem. Skriv sedan **karakteriseringstester** som låser appens nuvarande beteende på de delar ni tänker ändra. Ändra inte produktionskoden i det här steget.
+
+Vilka tester är bra, vilka är fel och vilka saknas? Det ska stå i reflektionen.
+
+## Reflektion
+
+### 1. Säkerhetsnätet
+- Vilka av de befintliga testerna litade du på, och vilka gjorde du inte? Varför?  
+-- Litade inte på Normal_email_is_valid() då assertchecken bara kollade om inmatningen innehöll @  
+-- Email_with_only_at_sign_is_accepted() testar fel, den godkänner "@" som en giltig epostadress  
+-- Email_without_domain_is_invalid() förväntar sig att metoden den anropar ska returnera false, vilket den inte gör  
+-- Total_value_is_the_sum_of_all_deals() Den kollar bara värdet exakt nu, om det skulle tillkomma en deal så failar testet  
+-- Archiving_a_premium_customer_is_not_supported() Låser testet till en riktig kund, skulle det förändras failer testet  
+-- Add_gives_every_customer_a_unique_id() Litar jag någorlunda på, den hittade en bugg i hur unika id:n sätts på nya customers  
+- Fanns det tester som var gröna men som egentligen låste ett fel? Ge exempel och förklara hur du upptäckte det.  
+-- Email_with_only_at_sign_is_accepted() den ger grönt ljus för något som borde vara rött  
+-- Total_value_is_the_sum_of_all_deals() låser totalsumman av deals till hur det såg ut när testet skrevs  
 - Vilka tester skrev ni själva, och vad låste de?
 
-## 2. Buggarna
+### 2. Buggarna
 - Lista de buggar ni hittade. För varje: vad var det, hur hittade ni den (test, läsning, klickande) och hur rättade ni den?
 - Vilken bugg var svårast att se i den gamla koden, och varför? Hjälpte refaktoreringen?
 - Tror du att ni hittade alla? Hur skulle du kunna veta det?
 
-## 3. SOLID, princip för princip
+### 3. SOLID, princip för princip
 För **varje** princip ni arbetat med (SRP, OCP, LSP, ISP, DIP):
 - Vilket brott fanns i koden (visa en konkret plats)?
 - Vad gjorde ni?
 - Vad vann ni, och vad kostade det (mer kod, fler filer, svårare att följa)?
 
-## 4. Avvägningar
+### 4. Avvägningar
 - Var valde ni att **inte** följa en princip fullt ut, eller stannade ni tidigare än ni kunde? Varför?
 - Vart hade det blivit överdesign? Hur kände ni igen gränsen?
 
 - Hur förberedde ni koden för att datan en dag ska ligga i en riktig databas? Vad skulle ni behöva ändra, och vad slipper ni ändra?
 
-## 5. TDD
+### 5. TDD
 - Beskriv en red-green-refactor-runda ur er historik (ange commit). Vad skrev ni först och varför?
 - När bröt ni mot cykeln, och vad hände då?
 
-## 6. Utökningen
+### 6. Utökningen
 - Vad lade ni till i steg 4? Vad behövde ni **inte** ändra i den gamla koden? Vad visar det?
 
-## 7. Designmönstret
+### 7. Designmönstret
 - Vilket mönster valde ni, och vilket problem löste det?
 - Vilka alternativ övervägde ni, och varför valde ni bort dem?
 - Hade ni klarat er utan?
 
-## 8. Anti-patterns
+### 8. Anti-patterns
 - Vilka (minst tre) hittade ni, var i koden, och hur löste ni dem?
 
-## 9. Din insats
+### 9. Din insats
 - Vad gjorde *du* konkret, och vad gjorde din parkollega? Hur delade ni upp arbetet?
 - Vad lärde du dig som du inte kunde innan?
 - Vad skulle du göra annorlunda nästa gång?
 
-## 10. AI-deklaration
+### 10. AI-deklaration
 
 <!-- UTKAST: fakta om AI-användningen hittills. Skriv om med egna ord innan inlämning och fyll på löpande. -->
 
