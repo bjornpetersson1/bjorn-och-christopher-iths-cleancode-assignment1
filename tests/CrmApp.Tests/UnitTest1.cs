@@ -62,6 +62,17 @@ public class PricingTests
         Assert.Equal(125, result);
     }
 
+    //karakterisering: nuvarande beteende = misstänkt
+    [Fact]
+    public void Standard_customer_returning_minus_125_for_the_price_of_minus_100()
+    {
+        var customer = new Customer { Type = "Standard" };
+
+        var result = Pricing.Calc(customer, -100);
+
+        Assert.Equal(-125, result);
+    }
+
 }
 
 public class HelpersTests
