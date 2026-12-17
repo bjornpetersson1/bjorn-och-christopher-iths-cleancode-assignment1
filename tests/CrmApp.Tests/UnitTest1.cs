@@ -73,6 +73,27 @@ public class PricingTests
         Assert.Equal(-125, result);
     }
 
+    [Fact]
+    public void Standard_customer_pays_0_for_the_price_of_0()
+    {
+        var customer = new Customer { Type = "Standard" };
+
+        var result = Pricing.Calc(customer, 0);
+
+        Assert.Equal(0, result);
+    }
+
+    //karakterisering: nuvarande beteende = misstänkt
+    [Fact]
+    public void VIP_customer_pays_a_20_dot_989499999999996_for_the_price_of_19_dot_99()
+    {
+        var customer = new Customer { Type = "VIP" };
+
+        var result = Pricing.Calc(customer, 19.99);
+
+        Assert.Equal(20.989499999999996, result);
+    }
+
 }
 
 public class HelpersTests
