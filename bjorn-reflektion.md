@@ -6,79 +6,79 @@
 
 *Spara filen som `<förnamn>-reflektion.md` (gemener, utan å/ä/ö). Lämna in den privat tillsammans med din zip. Lägg den inte i det delade repot. Skriv med egna ord. Korta, konkreta svar med exempel ur er kod är bättre än långa allmänna.*
 
-## Uppgifter
-### 1. Lär känna appen
-Några saker som är fel:
+## 1. Säkerhetsnätet
+Innan jag öppnade koden (steg 1) klickade jag runt i appen och noterade det här som verkade fel:
 - Stora och små bokstäver spelar roll när man söker
 - Ingen standardiserad öresavrundning
 - Accepterar Bjorn@bjorn@Bjorn som giltig epost
 - Kan mata in ett minusvärde som pris
 - Både Namn och Företag kan vara tomma fält när en ny kund skapas
 
-### 2. Säkerhetsnät
-Tre test failar:
-    Email_without_domain_is_invalid
-    Search_finds_customer_by_name_in_any_case
-    Add_gives_every_customer_a_unique_id
-
-
-Det finns redan några tester. **Lita inte blint på dem.** Läs dem, kör dem och bedöm dem. Skriv sedan **karakteriseringstester** som låser appens nuvarande beteende på de delar ni tänker ändra. Ändra inte produktionskoden i det här steget.
-
-Vilka tester är bra, vilka är fel och vilka saknas? Det ska stå i reflektionen.
-
-## Reflektion
-
-### 1. Säkerhetsnätet
 - Vilka av de befintliga testerna litade du på, och vilka gjorde du inte? Varför?  
--- Litade inte på Normal_email_is_valid() då assertchecken bara kollade om inmatningen innehöll @  
--- Email_with_only_at_sign_is_accepted() testar fel, den godkänner "@" som en giltig epostadress  
--- Email_without_domain_is_invalid() förväntar sig att metoden den anropar ska returnera false, vilket den inte gör  
--- Total_value_is_the_sum_of_all_deals() Den kollar bara värdet exakt nu, om det skulle tillkomma en deal så failar testet  
--- Archiving_a_premium_customer_is_not_supported() Låser testet till en riktig kund, skulle det förändras failer testet  
--- Add_gives_every_customer_a_unique_id() Litar jag någorlunda på, den hittade en bugg i hur unika id:n sätts på nya customers  
+Så gick jag till väga: jag körde `dotnet test` och undersökte varför de tre röda testerna (Email_without_domain_is_invalid, Search_finds_customer_by_name_in_any_case och Add_gives_every_customer_a_unique_id) var röda. Sedan läste jag varje test och jämförde vad namnet lovar med vad assert faktiskt kollar, följde testet in i produktionskoden det anropar (t.ex. Add, Search och IsValidEmail) och jämförde med det jag såg när jag klickade runt i appen i steg 1.  
+-- Normal_email_is_valid() ok men otillräckligt. Testet i sig är rätt, en vanlig adress ska vara giltig. Men ett enda positivt fall säger väldigt lite och det är funktionen IsValidEmail som fel och bara kollar efter @, inte testet. Det behövs fler testfall.  
+-- Email_with_only_at_sign_is_accepted() dåligt, testar fel, den godkänner "@" som en giltig epostadress  
+-- Email_without_domain_is_invalid() bra, testet uttrycker rätt regel: en adress utan domän ska vara ogiltig. Det är rött för att IsValidEmail returnerar true, så det är koden som är fel, inte testet.  
+-- Total_value_is_the_sum_of_all_deals() ok men svagt. Det är rätt i sig, men det är ett enda exempel med två kunder, vilket säger lite om regeln "summan av alla deals".  
+-- Archiving_a_premium_customer_is_not_supported() ok. Testet låser att Archive på en PremiumCustomer kastar NotSupportedException och att CrmService.Archive släpper igenom undantaget. Det ser avsiktligt ut att premiumkunder inte ska gå att arkivera, men det framgår inte varför man skulle vilja ha den regeln, och testnamnet förklarar det inte heller.  
+-- Add_gives_every_customer_a_unique_id() delvis bra. Regeln (unika id) är rätt och testet är rött för att Add ger dubbletter, så det hittade en bugg i hur id:n sätts på nya customers. Men testet är också svagt: namnet är missvisande eftersom det testar add efter delete och om Add skulle vara trasigt och inte lägga till några kunder alls går testet igenom ändå.  
+-- Standard_customer_pays_price_plus_vat() dåligt, Hårdkodat pris och momssats, funkar men låser momssatsen.  
+-- Premium_customer_gets_ten_percent_off_before_vat() dåligt, Missvisande namn, den testar vad priset är efter moms är pålagt och inte att rabatten ges innan moms  
+-- Vip_customer_pays_105_for_a_price_of_100() dåligt, Märkligt test, namnet säger inte vad den testar, eller är det ett karaktärstest? Då känns det mer rätt.  
+-- Search_finds_customer_by_company() dåligt, Missvisande namn, testet kollar om resultatet innehåller en customer och inte vilken.
+-- Search_finds_customer_by_name_in_any_case() dåligt, testet räknar bara träffar (ett objekt vid sök på "anna") och kollar inte vilken kund som hittas. Search söker både i namn och företag, så en träff ger ett missvisande svar: den säger inte att det var namnet som matchade. Att testet är rött beror på koden, inte testet: regeln (sökning oberoende av skiftläge) är rätt men Search följer den inte. Samma sak som jag såg när jag klickade runt i steg 1.
+-- Add_after_delete_gives_the_new_customer_id_3() Dåligt test och dåligt namn, den visar grönt vid en bugg. Både Cecilia och David kommer få id 3 och id ska vara unikt
+
 - Fanns det tester som var gröna men som egentligen låste ett fel? Ge exempel och förklara hur du upptäckte det.  
 -- Email_with_only_at_sign_is_accepted() den ger grönt ljus för något som borde vara rött  
--- Total_value_is_the_sum_of_all_deals() låser totalsumman av deals till hur det såg ut när testet skrevs  
+-- Add_after_delete_gives_the_new_customer_id_3() bekräftar en bugg, hittade genom att läsa funktionen Add
+- Vilka tester saknas? (UPPGIFT steg 2)  
+Jag körde en täckningsrapport (`dotnet test --collect:"XPlat Code Coverage"`). Före steg 3 täckte testerna 24 % av raderna och 10 % av grenarna. Alla delar vi tänker ändra i steg 3 saknar tester helt eller delvis:  
+-- Kundtjänsten: Update, Stats, ExportCsv och SendWelcomeMail körs aldrig av något test.  
+-- Anteckningar: GetNotes, AddNote och DeleteNote har inga tester alls.  
+-- Pris och hjälpklasser: en gren i Pricing.Calc körs aldrig, och Money och Fmt saknar tester. OldCalc körs inte heller, men om den inte används längre ska koden bort i stället för att testas.  
+-- Razor-sidorna: logiken i Customers.razor och Notes.razor (sidindelning, sortering, spara) går inte att enhetstesta så länge den ligger i sidorna. Vi valde bort bUnit, eftersom det kändes som out of scope att dra in ett nytt paket för logik som ändå ska flyttas ut. I stället klickar vi igenom sidan och skriver ner vad den gör i dag, flyttar ut logiken test först och jämför med anteckningarna.  
+-- Hög täckning betyder inte bra tester: Search och IsValidEmail har 100 % täckning men bara ett eller två fall var och kantfall saknas.  
 - Vilka tester skrev ni själva, och vad låste de?
 
-### 2. Buggarna
+## 2. Buggarna
 - Lista de buggar ni hittade. För varje: vad var det, hur hittade ni den (test, läsning, klickande) och hur rättade ni den?
 - Vilken bugg var svårast att se i den gamla koden, och varför? Hjälpte refaktoreringen?
 - Tror du att ni hittade alla? Hur skulle du kunna veta det?
 
-### 3. SOLID, princip för princip
+## 3. SOLID, princip för princip
 För **varje** princip ni arbetat med (SRP, OCP, LSP, ISP, DIP):
 - Vilket brott fanns i koden (visa en konkret plats)?
 - Vad gjorde ni?
 - Vad vann ni, och vad kostade det (mer kod, fler filer, svårare att följa)?
 
-### 4. Avvägningar
+## 4. Avvägningar
 - Var valde ni att **inte** följa en princip fullt ut, eller stannade ni tidigare än ni kunde? Varför?
 - Vart hade det blivit överdesign? Hur kände ni igen gränsen?
 
 - Hur förberedde ni koden för att datan en dag ska ligga i en riktig databas? Vad skulle ni behöva ändra, och vad slipper ni ändra?
 
-### 5. TDD
+## 5. TDD
 - Beskriv en red-green-refactor-runda ur er historik (ange commit). Vad skrev ni först och varför?
 - När bröt ni mot cykeln, och vad hände då?
 
-### 6. Utökningen
+## 6. Utökningen
 - Vad lade ni till i steg 4? Vad behövde ni **inte** ändra i den gamla koden? Vad visar det?
 
-### 7. Designmönstret
+## 7. Designmönstret
 - Vilket mönster valde ni, och vilket problem löste det?
 - Vilka alternativ övervägde ni, och varför valde ni bort dem?
 - Hade ni klarat er utan?
 
-### 8. Anti-patterns
+## 8. Anti-patterns
 - Vilka (minst tre) hittade ni, var i koden, och hur löste ni dem?
 
-### 9. Din insats
+## 9. Din insats
 - Vad gjorde *du* konkret, och vad gjorde din parkollega? Hur delade ni upp arbetet?
 - Vad lärde du dig som du inte kunde innan?
 - Vad skulle du göra annorlunda nästa gång?
 
-### 10. AI-deklaration
+## 10. AI-deklaration
 
 <!-- UTKAST: fakta om AI-användningen hittills. Skriv om med egna ord innan inlämning och fyll på löpande. -->
 
