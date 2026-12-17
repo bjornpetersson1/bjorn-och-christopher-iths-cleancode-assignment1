@@ -3,7 +3,11 @@ using CrmApp;
 namespace CrmApp.Tests;
 //Christopher tar PricingTests
 //Bra: Beskrivande namn
-//Dåligt: Hårdkodat pris. Bara ett värde per typ. VIP förklarar inte varför VIP betalar 105. Bode använda decimal när det handlar om pengar.
+//Dåligt:
+//Hårdkodat pris.
+//Bara ett värde per typ.
+//VIP förklarar inte varför VIP betalar 105.
+//Bode använda decimal när det handlar om pengar.
 public class PricingTests
 {
     [Fact]
@@ -42,18 +46,25 @@ public class HelpersTests
     [Fact]
     public void Normal_email_is_valid()
     {
+        //Kontrollerar enbart om email innehåller "@", fattas "." efter "@". Samt whitespace och min length
         Assert.True(Helpers.IsValidEmail("anna@example.test"));
     }
 
     [Fact]
     public void Email_with_only_at_sign_is_accepted()
     {
+        //Varför ett test på detta? Den godkänner något som är fel.
         Assert.True(Helpers.IsValidEmail("@"));
     }
 
     [Fact]
     public void Email_without_domain_is_invalid()
     {
+        //Borde vara en theory och testa med och utan domän:
+        //[Theory]
+        // [InlineData("anna@example.test", true)]
+        // [InlineData("anna@", false)]
+        // [InlineData("anna", false)]
         Assert.False(Helpers.IsValidEmail("anna@"));
     }
 }
@@ -82,7 +93,9 @@ public class CrmServiceTests
         Assert.Single(result);
     }
 //Christopher
-// Dåligt: Resultatet anna kan komma från namn eller email. Vad händer om någon heter Johanna?
+// Dåligt: Resultatet anna kan komma från namn eller email.
+// Vad händer om någon heter Johanna?
+// Testa med stora och små bokstäver
     [Fact]
     public void Search_finds_customer_by_name_in_any_case()
     {
@@ -91,7 +104,8 @@ public class CrmServiceTests
         Assert.Single(result);
     }
 //Christopher
-// Dåligt: Cecilia är ID 3 om varje ny Customer är id++. Namnet på testet beskriver resultatet och inte regeln.
+// Dåligt: Cecilia är ID 3 om varje ny Customer är count + 1 så David får också ID 3.
+// Namnet på testet beskriver resultatet och inte regeln.
     [Fact]
     public void Add_after_delete_gives_the_new_customer_id_3()
     {
@@ -107,6 +121,9 @@ public class CrmServiceTests
     [Fact]
     public void Add_gives_every_customer_a_unique_id()
     {
+        //Krockar med Add_after_delete_gives_the_new_customer_id_3() testet.
+        //Om Add inte fungerar så går testet genom eftersom ett id alltid är unikt.
+        //Namnet på testet kan vara tydligare, tex "Add_After_Delete_Does_Not_Reuse_Existing_Id"
         _svc.Delete(1);
         _svc.Add(new Customer { Name = "Erik", Email = "erik@example.test" });
         _svc.Add(new Customer { Name = "Frida", Email = "frida@example.test" });
@@ -119,12 +136,17 @@ public class CrmServiceTests
     [Fact]
     public void Archiving_a_premium_customer_is_not_supported()
     {
+        //Testar inte motsatsen
+        //Bo är PremiumCustomer och Type premium, vilken testas?
         Assert.Throws<NotSupportedException>(() => _svc.Archive(2));
     }
 
     [Fact]
     public void Total_value_is_the_sum_of_all_deals()
     {
+        //Valute bör vara decimal
+        //Svaret kommer från ingenstans
+        //Borde vara fler testfall
         var total = _svc.GetTotalValue();
 
         Assert.Equal(2230.3, total);
