@@ -39,6 +39,29 @@ public class PricingTests
 
         Assert.Equal(105, result);
     }
+
+    //karakterisering: nuvarande beteende = misstänkt
+    [Fact]
+    public void Unknown_types_pays_as_standard_types()
+    {
+        var customer = new Customer { Type = "" };
+
+        var result = Pricing.Calc(customer, 100);
+
+        Assert.Equal(125, result);
+    }
+
+    //karakterisering: nuvarande beteende = misstänkt
+    [Fact]
+    public void Lowercase_vip_pays_as_standard_type()
+    {
+        var customer = new Customer { Type = "vip" };
+
+        var result = Pricing.Calc(customer, 100);
+
+        Assert.Equal(125, result);
+    }
+
 }
 
 public class HelpersTests
