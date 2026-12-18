@@ -40,7 +40,12 @@ Jag körde en täckningsrapport (`dotnet test --collect:"XPlat Code Coverage"`).
 -- Razor-sidorna: logiken i Customers.razor och Notes.razor (sidindelning, sortering, spara) går inte att enhetstesta så länge den ligger i sidorna. Vi valde bort bUnit, eftersom det kändes som out of scope att dra in ett nytt paket för logik som ändå ska flyttas ut. I stället klickar vi igenom sidan och skriver ner vad den gör i dag, flyttar ut logiken test först och jämför med anteckningarna.  
 -- Hög täckning betyder inte bra tester: Search och IsValidEmail har 100 % täckning men bara ett eller två fall var och kantfall saknas.  
 - Vilka tester skrev ni själva, och vad låste de?  
--- Testisolering (StoreCollection.cs): innan jag skrev nya tester för kundtjänsten kollade jag hur testerna isoleras från varandra. `Store.Customers` och `Store.Notes` är static så det finns en enda lista som alla tester delar. Inom `CrmServiceTests` är det inget problem eftersom xUnit skapar en ny instans per test och konstruktorn nollställer Store före varje test. Men olika testklasser körs parallellt, så om en ny testklass (t.ex. för anteckningar) också rör Store kan två tester ändra i listan samtidigt. Då blir testerna ibland röda och ibland gröna (flaky). `[Collection("Store")]` fanns redan på `CrmServiceTests`, men collectionen var inte definierad och kunde därför köras samtidigt som andra. Jag lade till en `[CollectionDefinition("Store", DisableParallelization = true)]` så att alla klasser som rör Store körs en i taget medan övriga tester fortfarande körs parallellt. `dotnet test` gav samma resultat före och efter (24 gröna, samma 3 röda som från start). Nackdelen är att man måste komma ihåg attributet på varje ny testklass som rör Store.
+-- Testisolering (StoreCollection.cs): innan jag skrev nya tester för kundtjänsten kollade jag hur testerna isoleras från varandra. `Store.Customers` och `Store.Notes` är static så det finns en enda lista som alla tester delar. Inom `CrmServiceTests` är det inget problem eftersom xUnit skapar en ny instans per test och konstruktorn nollställer Store före varje test. Men olika testklasser körs parallellt så om en ny testklass (t.ex. för anteckningar) också rör Store kan två tester ändra i listan samtidigt. Då blir testerna ibland röda och ibland gröna (flaky). `[Collection("Store")]` fanns redan på `CrmServiceTests`, men collectionen var inte definierad och kunde därför köras samtidigt som andra. Jag lade till en `[CollectionDefinition("Store", DisableParallelization = true)]` så att alla klasser som rör Store körs en i taget medan övriga tester fortfarande körs parallellt. `dotnet test` gav samma resultat före och efter (24 gröna, samma 3 röda som från start). Nackdelen är att man måste komma ihåg attributet på varje ny testklass som rör Store.  
+-- Karakteriseringstester för Update (CrmServiceCharacterizationTests.cs): jag lade dem i en egen fil och klass, dels för att slippa merge-konflikter med Christopher i UnitTest1.cs, dels för att testerna som låser nuvarande beteende ska vara lätta att hitta när vi rättar buggar i steg 5. Jag läste Update och hittade fyra vägar genom metoden och skrev minst ett test per väg:  
+--- Okänt id: Update gör ingenting och säger inget. Testet kontrollerar att det fortfarande finns 2 kunder och att ingen fick det nya namnet. Misstänkt, eftersom den som anropar aldrig får veta att uppdateringen misslyckades.  
+--- E-post utan @: Update kastar InvalidOperationException("Ogiltig e-post") och Annas e-post är oförändrad.  
+--- Tomt namn: "" kastar InvalidOperationException("Namn saknas") och Annas namn är oförändrat. Men "     " och null sparas som namn (en Theory med två fall). Misstänkt. Jag trodde först att null skulle ge NullReferenceException, men == på strängar klarar null, så null == "" blir bara false.  
+--- Lyckad uppdatering: Name, Email, Company och DealValue sparas, men Type och Status ignoreras tyst. Misstänkt, eftersom en ändring i appen bara försvinner. Jag noterade också att kundtypen finns både som klassen PremiumCustomer och som strängen Type, vilket vi tar med till steg 3.  
 
 ## 2. Buggarna
 - Lista de buggar ni hittade. För varje: vad var det, hur hittade ni den (test, läsning, klickande) och hur rättade ni den?
@@ -77,7 +82,10 @@ För **varje** princip ni arbetat med (SRP, OCP, LSP, ISP, DIP):
 
 ## 9. Din insats
 - Vad gjorde *du* konkret, och vad gjorde din parkollega? Hur delade ni upp arbetet?
-- Vad lärde du dig som du inte kunde innan?
+- Vad lärde du dig som du inte kunde innan?  
+-- Arrange måste vara komplett för den väg man vill testa. När jag skrev karakteriseringstesterna för Update blev mitt test flera gånger rött på fel ställe eftersom jag inte satte Name eller Email, och Customer har "" som standardvärde. Då fastnade anropet på e-post- eller namnkontrollen och kom aldrig fram till vägen jag ville testa. Felmeddelandet och radnumret i stack trace visade direkt var det stoppade.  
+-- Ett grönt test bevisar inte alltid något. I testet för ogiltig e-post hämtade jag först Anna före och efter anropet och jämförde dem men båda variablerna pekade på samma objekt i listan, så jämförelsen kunde aldrig bli röd. Jag ändrade till att jämföra med ett fast värde ("anna@example.test").  
+-- Två asserts i samma test är okej när de kontrollerar samma beteende, t.ex. att Update kastar ett fel och inte hann ändra något. Olika beteenden (som att fyra fält sparas och att Type och Status ignoreras) blev separata tester.
 - Vad skulle du göra annorlunda nästa gång?
 
 ## 10. AI-deklaration
@@ -96,7 +104,12 @@ Jag har använt AI-stöd: Claude Code (Anthropic, modellen Claude Opus 5.5) i te
 - Claude satte min git-e-post i repot till GitHubs noreply-adress.
 - Claude skapade den här reflektionsfilen från mallen och skrev det här utkastet till AI-deklarationen.
 
+**Ny struktur på issues (17 december), efter mitt godkännande:**
+- Jag tyckte att de gamla issuerna var röriga och att numren krockade med stegen i UPPGIFT.md. Jag bad Claude göra om planen så att den följer UPPGIFT.md: Claude skapade issues #30–#40, en per steg och i samma ordning (steg 1, 2a, 2b, 3a–3c, 4–8), och stängde de gamla #1–#29 med en hänvisning till vilken ny issue som ersätter dem.
+
 **Kod, tester och reflektion:**
+- Steg 2a, bedömning av befintliga tester (#31): jag bedömde testerna och körde täckningsrapporten själv. Claude granskade mina bedömningar i reflektionen.
+- Steg 2b, karakteriseringstester (#32, 18 december): Claude jämförde Christophers commits med issue #32 och listade vad som var kvar. Sedan höll Claude koll på vad som var nästa steg i arbetet. Jag skrev testerna själv, och Claude granskade dom och körde `dotnet test`.
 - [Fyll på löpande: har AI använts till att förklara, granska eller generera kod eller tester? Vad ändrade jag själv?]
 
 **Kodkontroll inför inlämning:**
