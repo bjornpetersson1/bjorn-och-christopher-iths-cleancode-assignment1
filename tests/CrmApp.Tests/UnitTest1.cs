@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrmApp;
 
 namespace CrmApp.Tests;
@@ -133,6 +134,20 @@ public class HelpersTests
         var result = Helpers.IsValidEmail(email);
 
         Assert.True(result);
+    }
+
+    //karakterisering: nuvarande beteende = misstänkt
+    [Theory]
+    [InlineData(100.50, "100,5 kr")]
+    [InlineData(100.59, "100,59 kr")]
+    [InlineData(00.005, "0,005 kr")]
+    public void Money_does_not_get_rounded(double cash, string expected)
+    {
+        CultureInfo.CurrentCulture = new CultureInfo("sv-SE");
+
+        var result = Helpers.Money(cash);
+
+        Assert.Equal(expected, result);
     }
 }
 
