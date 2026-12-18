@@ -149,6 +149,21 @@ public class HelpersTests
 
         Assert.Equal(expected, result);
     }
+
+    //karakterisering: nuvarande beteende = misstänkt
+    [Theory]
+    [InlineData("VIP", "** Anna (Firman)")]
+    [InlineData("vip", "Anna (Firman)")]
+    [InlineData("Premium", "* Anna (Firman)")]
+    [InlineData("premium", "Anna (Firman)")]
+    public void Lower_or_upper_case_type_matters(string customerType, string expected)
+    {
+        var customer = new Customer {Name = "Anna", Company = "Firman", Type = customerType};
+
+        var result = Helpers.Fmt(customer);
+
+        Assert.Equal(expected, result);
+    }
 }
 
 [Collection("Store")]
