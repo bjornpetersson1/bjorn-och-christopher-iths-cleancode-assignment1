@@ -153,5 +153,68 @@ public class CrmServiceCharacterizationTests
     {
         Assert.Throws<ArgumentNullException>(() => _svc.Search(null!));
     }
-    //Fortsätt med Search och Add sen
+
+    [Fact]
+    public void Add_customer_with_existing_email_throws_Exception()
+    {
+        var customerToAdd = new Customer {Id = 3, Name = "Björn", Email = "anna@example.test"};
+
+        var excep = Assert.Throws<InvalidOperationException>(() => _svc.Add(customerToAdd));
+        Assert.Equal("E-post finns redan", excep.Message);
+        Assert.Equal(2, Store.Customers.Count);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void Add_customer_changes_id_to_count_plus_one(int idInput)
+    {
+        var customerToAdd = new Customer {Id = idInput, Name = "Björn", Email = "bjorn@example.test"};
+
+        _svc.Add(customerToAdd);
+
+        Assert.Equal(3, customerToAdd.Id);
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void Add_customer_after_deleting_not_the_customer_with_the_highest_id_causes_several_customers_with_same_id()
+    {
+        var customerToAdd = new Customer {Id = 0, Name = "Björn", Email = "bjorn@example.test"};
+        
+        _svc.Delete(1);
+        _svc.Add(customerToAdd);
+
+        var customersWithIdTwo = Store.Customers.Where(c => c.Id == 2).ToList();
+        Assert.Equal(2, customersWithIdTwo.Count);
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void Add_duplicate_email_check_is_case_sensitive()
+    {
+        var customerToAdd = new Customer { Name = "Björn", Email = "ANNA@example.test" };
+
+        _svc.Add(customerToAdd);
+
+        Assert.Equal(3, Store.Customers.Count);
+        Assert.Equal("ANNA@example.test", _svc.GetById(3)!.Email);
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Theory]
+    [InlineData("Björn", "utan-snabel-a")]
+    [InlineData("", "bjorn@example.test")]
+    [InlineData("", "")]
+    public void Add_does_not_validate_name_or_email(string name, string email)
+    {
+        var customerToAdd = new Customer { Name = name, Email = email };
+
+        _svc.Add(customerToAdd);
+
+        var added = _svc.GetById(3)!;
+        Assert.Equal(name, added.Name);
+        Assert.Equal(email, added.Email);
+    }
 }   
