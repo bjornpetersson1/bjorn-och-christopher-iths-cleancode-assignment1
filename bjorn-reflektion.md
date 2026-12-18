@@ -39,7 +39,8 @@ Jag körde en täckningsrapport (`dotnet test --collect:"XPlat Code Coverage"`).
 -- Pris och hjälpklasser: en gren i Pricing.Calc körs aldrig, och Money och Fmt saknar tester. OldCalc körs inte heller, men om den inte används längre ska koden bort i stället för att testas.  
 -- Razor-sidorna: logiken i Customers.razor och Notes.razor (sidindelning, sortering, spara) går inte att enhetstesta så länge den ligger i sidorna. Vi valde bort bUnit, eftersom det kändes som out of scope att dra in ett nytt paket för logik som ändå ska flyttas ut. I stället klickar vi igenom sidan och skriver ner vad den gör i dag, flyttar ut logiken test först och jämför med anteckningarna.  
 -- Hög täckning betyder inte bra tester: Search och IsValidEmail har 100 % täckning men bara ett eller två fall var och kantfall saknas.  
-- Vilka tester skrev ni själva, och vad låste de?
+- Vilka tester skrev ni själva, och vad låste de?  
+-- Testisolering (StoreCollection.cs): innan jag skrev nya tester för kundtjänsten kollade jag hur testerna isoleras från varandra. `Store.Customers` och `Store.Notes` är static så det finns en enda lista som alla tester delar. Inom `CrmServiceTests` är det inget problem eftersom xUnit skapar en ny instans per test och konstruktorn nollställer Store före varje test. Men olika testklasser körs parallellt, så om en ny testklass (t.ex. för anteckningar) också rör Store kan två tester ändra i listan samtidigt. Då blir testerna ibland röda och ibland gröna (flaky). `[Collection("Store")]` fanns redan på `CrmServiceTests`, men collectionen var inte definierad och kunde därför köras samtidigt som andra. Jag lade till en `[CollectionDefinition("Store", DisableParallelization = true)]` så att alla klasser som rör Store körs en i taget medan övriga tester fortfarande körs parallellt. `dotnet test` gav samma resultat före och efter (24 gröna, samma 3 röda som från start). Nackdelen är att man måste komma ihåg attributet på varje ny testklass som rör Store.
 
 ## 2. Buggarna
 - Lista de buggar ni hittade. För varje: vad var det, hur hittade ni den (test, läsning, klickande) och hur rättade ni den?
@@ -54,7 +55,8 @@ För **varje** princip ni arbetat med (SRP, OCP, LSP, ISP, DIP):
 
 ## 4. Avvägningar
 - Var valde ni att **inte** följa en princip fullt ut, eller stannade ni tidigare än ni kunde? Varför?
-- Vart hade det blivit överdesign? Hur kände ni igen gränsen?
+- Vart hade det blivit överdesign? Hur kände ni igen gränsen?  
+-- Testisoleringen i steg 2 är ett medvetet plåster. Den riktiga lösningen är att varje test får sin egen Store, men det kräver att Store görs om och skickas in i CrmService (DIP) och i steg 2 fick vi inte ändra produktionskoden. Jag valde en definierad collection i stället för att stänga av parallell körning i hela testprojektet eftersom bara dom tester som rör Store behöver köras en i taget. En gemensam basklass för testerna valde jag bort eftersom det hade varit överdesign för två eller tre testklasser.
 
 - Hur förberedde ni koden för att datan en dag ska ligga i en riktig databas? Vad skulle ni behöva ändra, och vad slipper ni ändra?
 
