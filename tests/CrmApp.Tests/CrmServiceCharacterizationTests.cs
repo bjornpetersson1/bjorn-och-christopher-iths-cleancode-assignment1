@@ -37,8 +37,35 @@ public class CrmServiceCharacterizationTests
 
         var excep = Assert.Throws<InvalidOperationException>(() => _svc.Update(updateCustomerWith));
         
-        var customerAnna = _svc.GetById(1);
+        var customerAnna = _svc.GetById(1)!;
         Assert.Equal("Ogiltig e-post", excep.Message);
         Assert.Equal("anna@example.test", customerAnna.Email);        
     }
-}
+
+    [Fact]
+    public void Update_name_with_empty_string_throws_exception_and_doesnt_alter_existing_customer()
+    {
+        var updateCustomerWith = new Customer { Id = 1, Name = "", Email = "anna@newemail.com"};
+
+        var excep = Assert.Throws<InvalidOperationException>(() => _svc.Update(updateCustomerWith));
+
+        var customerAnna = _svc.GetById(1)!;
+        Assert.Equal("Namn saknas", excep.Message);
+        Assert.Equal("Anna Exempel", customerAnna.Name);
+        Assert.Equal("anna@example.test", customerAnna.Email);
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("     ")]
+    public void Update_saves_null_or_whitespace_name(string? name)
+    {
+        var updateCustomerWith = new Customer { Id = 1, Name = name, Email = "anna@newemail.com"};
+
+        _svc.Update(updateCustomerWith);
+
+        var updatedCustomer = _svc.GetById(1)!;
+        Assert.Equal(name, updatedCustomer.Name);
+    }
+}   
