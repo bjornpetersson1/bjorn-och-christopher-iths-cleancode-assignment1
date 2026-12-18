@@ -85,7 +85,7 @@ public class PricingTests
 
     //karakterisering: nuvarande beteende = misstänkt
     [Fact]
-    public void VIP_customer_pays_a_20_dot_989499999999996_for_the_price_of_19_dot_99()
+    public void VIP_price_with_decimals_has_rounding_error()
     {
         var customer = new Customer { Type = "VIP" };
 
@@ -121,6 +121,18 @@ public class HelpersTests
         // [InlineData("anna@", false)]
         // [InlineData("anna", false)]
         Assert.False(Helpers.IsValidEmail("anna@"));
+    }
+
+    //karakterisering: nuvarande beteende = misstänkt
+    [Theory]
+    [InlineData("anna@")]
+    [InlineData(" @ ")]
+    [InlineData("@@")]
+    public void At_is_always_an_accepted_email(string email)
+    {
+        var result = Helpers.IsValidEmail(email);
+
+        Assert.True(result);
     }
 }
 
