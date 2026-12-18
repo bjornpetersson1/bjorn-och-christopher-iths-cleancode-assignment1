@@ -46,6 +46,19 @@ Jag körde en täckningsrapport (`dotnet test --collect:"XPlat Code Coverage"`).
 --- E-post utan @: Update kastar InvalidOperationException("Ogiltig e-post") och Annas e-post är oförändrad.  
 --- Tomt namn: "" kastar InvalidOperationException("Namn saknas") och Annas namn är oförändrat. Men "     " och null sparas som namn (en Theory med två fall). Misstänkt. Jag trodde först att null skulle ge NullReferenceException, men == på strängar klarar null, så null == "" blir bara false.  
 --- Lyckad uppdatering: Name, Email, Company och DealValue sparas, men Type och Status ignoreras tyst. Misstänkt, eftersom en ändring i appen bara försvinner. Jag noterade också att kundtypen finns både som klassen PremiumCustomer och som strängen Type, vilket vi tar med till steg 3.  
+-- Karakteriseringstester för Search: Search söker i både namn och företag men på olika sätt så jag delade upp testerna efter beteende. Varje fall jämför exakt vilka kund-id som kommer tillbaka och inte bara hur många eftersom ett test som bara räknar träffar blir grönt även om fel kund returneras.  
+--- Namn: skiftlägeskänsligt. "Anna" hittar Anna men "anna" och "ANNA" hittar ingen. Eftersom det gamla testet visar att sökningen var tänkt att fungera oavsett skiftläge och det var det första jag märkte när jag klickade runt i steg 1.  
+--- Företag: skiftlägesokänsligt, "testbolaget" och "TESTBOLAGET" hittar båda Bo.  
+--- En kund som matchar både på namn och företag kommer bara med en gång.  
+--- Tom sökning returnerar alla kunder. Jag gissade först att den inte skulle hitta något men testet blev rött eftersom alla strängar innehåller "". Jag ändrade facit till det koden faktiskt gör.  
+--- null kastar ArgumentNullException. Konstigt eftersom Search inte kontrollerar indata själv. Jag trodde att det skulle bli NullReferenceException från ToLower() men Name.Contains(null) körs först och kastar.  
+-- Karakteriseringstester för Add:  
+--- En e-post som redan finns kastar InvalidOperationException("E-post finns redan") och ingen kund sparas.  
+--- Id sätts alltid till Count + 1 oavsett vilket id man skickar in.  
+--- Delete följt av Add kan ge två kunder med samma id. Det är samma bugg som gör det gamla testet add_gives_every_customer_a_unique_id rött.  
+--- Dubblettkontrollen är skiftlägeskänslig, så "ANNA@example.test" släpps igenom fast "anna@example.test" redan finns.  
+--- Add validerar varken namn eller e-post till skillnad från Update. Tomt namn och e-post utan @ sparas.  
+-- Efter Update, Search och Add ger `dotnet test` 55 tester: 52 gröna och samma 3 röda som från start.  
 
 ## 2. Buggarna
 - Lista de buggar ni hittade. För varje: vad var det, hur hittade ni den (test, läsning, klickande) och hur rättade ni den?
@@ -85,7 +98,10 @@ För **varje** princip ni arbetat med (SRP, OCP, LSP, ISP, DIP):
 - Vad lärde du dig som du inte kunde innan?  
 -- Arrange måste vara komplett för den väg man vill testa. När jag skrev karakteriseringstesterna för Update blev mitt test flera gånger rött på fel ställe eftersom jag inte satte Name eller Email, och Customer har "" som standardvärde. Då fastnade anropet på e-post- eller namnkontrollen och kom aldrig fram till vägen jag ville testa. Felmeddelandet och radnumret i stack trace visade direkt var det stoppade.  
 -- Ett grönt test bevisar inte alltid något. I testet för ogiltig e-post hämtade jag först Anna före och efter anropet och jämförde dem men båda variablerna pekade på samma objekt i listan, så jämförelsen kunde aldrig bli röd. Jag ändrade till att jämföra med ett fast värde ("anna@example.test").  
--- Två asserts i samma test är okej när de kontrollerar samma beteende, t.ex. att Update kastar ett fel och inte hann ändra något. Olika beteenden (som att fyra fält sparas och att Type och Status ignoreras) blev separata tester.
+-- Två asserts i samma test är okej när de kontrollerar samma beteende, t.ex. att Update kastar ett fel och inte hann ändra något. Olika beteenden (som att fyra fält sparas och att Type och Status ignoreras) blev separata tester.  
+-- `Select` omvandlar och `Where` filtrerar. Mitt test för dubbla id efter Delete och Add använde `Select(c => c.Id == 2)`, som ger en bool per kund. Count blev därför alltid lika med antalet kunder, och testet var grönt oavsett om buggen fanns. Med `Where` räknas bara kunderna som faktiskt har id 2.  
+-- Fällan med referenser kom tillbaka i Add, eftersom Add ändrar id:t på samma objekt som jag skickade in. Att jämföra det objektet med det som GetById returnerar jämför ett värde med sig självt. Jag ändrade till att jämföra med ett fast värde (3).  
+-- I ett karakteriseringstest är det koden som har rätt och inte min gissning. För tom sökning och null gissade jag fel, och det röda testet visade vad koden faktiskt gör.
 - Vad skulle du göra annorlunda nästa gång?
 
 ## 10. AI-deklaration
@@ -110,6 +126,7 @@ Jag har använt AI-stöd: Claude Code (Anthropic, modellen Claude Opus 5.5) i te
 **Kod, tester och reflektion:**
 - Steg 2a, bedömning av befintliga tester (#31): jag bedömde testerna och körde täckningsrapporten själv. Claude granskade mina bedömningar i reflektionen.
 - Steg 2b, karakteriseringstester (#32, 18 december): Claude jämförde Christophers commits med issue #32 och listade vad som var kvar. Sedan höll Claude koll på vad som var nästa steg i arbetet. Jag skrev testerna själv, och Claude granskade dom och körde `dotnet test`.
+- För Search och Add (#32, 18 december) gav Claude förslag på testfall som InlineData-rader till Search-testerna och skrev förslag på commitmeddelanden. Claude granskade testerna och pekade på fel, t.ex. att `Select` i stället för `Where` gjorde ett test grönt av fel anledning och jag rättade dem.
 - [Fyll på löpande: har AI använts till att förklara, granska eller generera kod eller tester? Vad ändrade jag själv?]
 
 **Kodkontroll inför inlämning:**
