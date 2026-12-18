@@ -68,4 +68,33 @@ public class CrmServiceCharacterizationTests
         var updatedCustomer = _svc.GetById(1)!;
         Assert.Equal(name, updatedCustomer.Name);
     }
+    
+    [Fact]
+    public void Update_customer_saves_four_fields()
+    {
+        var updateCustomerWith = new Customer { Id = 1, Name = "Björn", Email = "bjorn@email.se", Company = "Björns El AB", DealValue = 124.78};
+
+        _svc.Update(updateCustomerWith);
+
+        var updatedCustomer = _svc.GetById(1)!;
+        Assert.Equal("Björn", updatedCustomer.Name);
+        Assert.Equal("bjorn@email.se", updatedCustomer.Email);
+        Assert.Equal("Björns El AB", updatedCustomer.Company);
+        Assert.Equal(124.78, updatedCustomer.DealValue);
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void Update_type_and_status_doesnt_alter_the_customer()
+    {
+        var updateCustomerWith = new Customer { Id = 1, Name = "Anna", Email = "email@email.se", Type = "NotPremium", Status = "IceCold"};
+
+        _svc.Update(updateCustomerWith);
+
+        var updatedCustomer = _svc.GetById(1)!;
+        Assert.Equal("Standard", updatedCustomer.Type);
+        Assert.Equal("Lead", updatedCustomer.Status);
+    }
+
+    //Fortsätt med Search och Add sen
 }   
