@@ -61,7 +61,7 @@ public class CrmServiceCharacterizationTests
     [InlineData("     ")]
     public void Update_saves_null_or_whitespace_name(string? name)
     {
-        var updateCustomerWith = new Customer { Id = 1, Name = name, Email = "anna@newemail.com"};
+        var updateCustomerWith = new Customer { Id = 1, Name = name!, Email = "anna@newemail.com"};
 
         _svc.Update(updateCustomerWith);
 
@@ -87,7 +87,11 @@ public class CrmServiceCharacterizationTests
     [Fact]
     public void Update_type_and_status_doesnt_alter_the_customer()
     {
-        var updateCustomerWith = new Customer { Id = 1, Name = "Anna", Email = "email@email.se", Type = "NotPremium", Status = "IceCold"};
+        var updateCustomerWith = new Customer { Id = 1, 
+                                                Name = "Anna", 
+                                                Email = "email@email.se", 
+                                                Type = "NotPremium", 
+                                                Status = "IceCold"};
 
         _svc.Update(updateCustomerWith);
 
@@ -96,5 +100,58 @@ public class CrmServiceCharacterizationTests
         Assert.Equal("Lead", updatedCustomer.Status);
     }
 
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Theory]
+    [InlineData("Anna", new[] { 1 })]  
+    [InlineData("anna", new int[] { })]
+    [InlineData("ANNA", new int[] { })]
+    [InlineData("Testsson", new[] { 2 })]
+    [InlineData("testsson", new int[] { })]
+    public void Search_is_case_sensitive_for_name(string query, int[] expectedResultIds)
+    {
+        var result = _svc.Search(query);
+        var ids = result.Select(c => c.Id).ToArray();
+
+        Assert.Equal(expectedResultIds, ids);
+    }
+
+    [Theory]
+    [InlineData("Testbolaget", new[] { 2 })]
+    [InlineData("testbolaget", new[] { 2 })]
+    [InlineData("TESTBOLAGET", new[] { 2 })]
+    [InlineData("exempel ab", new[] { 1 })]
+    public void Search_is_case_insensitive_for_company(string query, int[] expectedResultIds)
+    {
+        var result = _svc.Search(query);
+        var ids = result.Select(c => c.Id).ToArray();
+
+        Assert.Equal(expectedResultIds, ids);
+    }
+
+    [Fact]
+    public void Search_matching_both_name_and_company_returns_customer_once()
+    {
+        var result = _svc.Search("Exempel");
+        var ids = result.Select(c => c.Id).ToArray();
+
+        Assert.Equal(new[] { 1 }, ids);
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void Search_with_empty_query_returns_all_customers()
+    {
+        var result = _svc.Search("");
+        var ids = result.Select(c => c.Id).ToArray();
+
+        Assert.Equal(new int[] { 1, 2 }, ids);
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void Search_query_is_null_throws_exception()
+    {
+        Assert.Throws<ArgumentNullException>(() => _svc.Search(null!));
+    }
     //Fortsätt med Search och Add sen
 }   
