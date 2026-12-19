@@ -6,12 +6,12 @@ Code smells och anti-patterns som vi har hittat i CRM-appen. Efter besked från 
 
 ## Code smells
 
-| # | Smell | Var (fil:rad) | Varför det är ett problem | Hittad av |
-|---|---|---|---|---|
-| 1 | | | | |
+| # | Smell | Var (fil:rad) | Varför det är ett problem | Föreslagen åtgärd | Status (commit / ej åtgärdad) | Hittad av |
+|---|---|---|---|---|---|---|
+| 1 | | | | | | |
 
 ## Anti-patterns
 
-| # | Anti-pattern | Var (fil:rad) | Varför det är ett problem | Hittad av |
-|---|---|---|---|---|
-| 1 | | | | |
+| # | Anti-pattern | Var (fil:rad) | Varför det är ett problem | Föreslagen åtgärd | Status (commit / ej åtgärdad) | Hittad av |
+|---|---|---|---|---|---|---|
+| 1 | | | | | | |
