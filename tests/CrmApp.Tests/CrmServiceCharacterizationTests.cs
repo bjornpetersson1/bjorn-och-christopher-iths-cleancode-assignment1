@@ -377,4 +377,147 @@ public class CrmServiceCharacterizationTests
         var stored = Assert.Single(Store.Notes);
         Assert.Equal("Bakvägen", stored.Text);
     }
+
+    [Fact]
+    public void Stats_gives_count_and_average_per_status()
+    {
+        Store.Customers[0].Status = "Active";
+        Store.Customers[0].DealValue = 100;
+        Store.Customers[1].Status = "Lead";
+        Store.Customers[1].DealValue = 200;
+
+        var result = _svc.Stats();
+
+        Assert.Equal("Active: 1 st, snitt 100\nLead: 1 st, snitt 200\n", result);
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void Stats_ignores_archived_customers()
+    {
+        Store.Customers[0].Status = "Arkiverad";
+        Store.Customers[0].DealValue = 100;
+        Store.Customers[1].Status = "Lead";
+        Store.Customers[1].DealValue = 200;
+
+        var result = _svc.Stats();
+
+        Assert.Equal("Lead: 1 st, snitt 200\n", result);
+    }
+
+    [Fact]
+    public void Stats_with_no_customers_returns_empty_string()
+    {
+        Store.Customers.Clear();
+
+        var result = _svc.Stats();
+
+        Assert.Equal("", result);
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Theory]
+    [InlineData("sv-SE", "Active: 2 st, snitt 12,5\n")]
+    [InlineData("en-US", "Active: 2 st, snitt 12.5\n")]
+    public void Stats_average_is_formatted_with_current_culture(string culture, string expected)
+    {
+        Store.Customers[0].Status = "Active";
+        Store.Customers[0].DealValue = 10;
+        Store.Customers[1].Status = "Active";
+        Store.Customers[1].DealValue = 15;
+        var originalCulture = System.Globalization.CultureInfo.CurrentCulture;
+
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo(culture);
+
+            var result = _svc.Stats();
+
+            Assert.Equal(expected, result);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = originalCulture;
+        }
+    }
+
+    [Fact]
+    public void ExportCsv_writes_header_and_id_name_email_per_customer()
+    {
+        var result = _svc.ExportCsv();
+
+        Assert.Equal("id;namn;epost\n1;Anna Exempel;anna@example.test\n2;Bo Testsson;bo@example.test\n", result);
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void ExportCsv_does_not_escape_semicolon_in_name()
+    {
+        Store.Customers[0].Name = "Anna; VD";
+
+        var result = _svc.ExportCsv();
+
+        var annaRow = result.Split('\n')[1];
+        Assert.Equal("1;Anna; VD;anna@example.test", annaRow);
+        Assert.Equal(4, annaRow.Split(';').Length);
+    }
+
+    [Fact]
+    public void ExportCsv_with_no_customers_returns_only_header()
+    {
+        Store.Customers.Clear();
+
+        var result = _svc.ExportCsv();
+
+        Assert.Equal("id;namn;epost\n", result);
+    }
+
+    [Fact]
+    public void SendWelcomeMail_writes_message_to_console()
+    {
+        var originalOut = Console.Out;
+        var output = new StringWriter();
+
+        try
+        {
+            Console.SetOut(output);
+
+            _svc.SendWelcomeMail(Store.Customers[0]);
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+
+        Assert.Equal("Skickar mejl till anna@example.test: Välkommen Anna Exempel" + Environment.NewLine, output.ToString());
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void SendWelcomeMail_does_not_validate_email()
+    {
+        var customer = new Customer { Name = "Ogiltig Adress", Email = "inte-en-adress" };
+        var originalOut = Console.Out;
+        var output = new StringWriter();
+
+        try
+        {
+            Console.SetOut(output);
+
+            _svc.SendWelcomeMail(customer);
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+
+        Assert.Equal("Skickar mejl till inte-en-adress: Välkommen Ogiltig Adress" + Environment.NewLine, output.ToString());
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void SendWelcomeMail_with_null_customer_unintentionally_throws_NullReferenceException()
+    {
+        Assert.Throws<NullReferenceException>(() => _svc.SendWelcomeMail(null!));
+    }
 }   

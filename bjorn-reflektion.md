@@ -75,7 +75,20 @@ Jag körde en täckningsrapport (`dotnet test --collect:"XPlat Code Coverage"`).
 --- AddNote kontrollerar inte att kunden finns, så en anteckning till kund 99 sparas. Misstänkt.  
 --- DeleteNote tar bort bara anteckningen med givet id. Okänt id gör ingenting och kastar inget, och finns två med samma id tas båda bort. Båda misstänkta, samma beteende som Delete.  
 --- GetNotes returnerar själva listan i Store och inte en kopia så den som lägger till i listan ändrar lagret utan att gå via tjänsten. Misstänkt.  
--- Efter Update, Search, Add, Delete, GetById, Archive och anteckningarna ger `dotnet test` 70 tester: 67 gröna och samma 3 röda som från start.  
+-- Karakteriseringstester för Stats:  
+--- Stats ger antal och snitt per status, t.ex. "Active: 1 st, snitt 100\n".  
+--- Kunder med status "Arkiverad" räknas inte alls, eftersom Stats bara känner till Active, Lead och Lost. Misstänkt.  
+--- Utan kunder ger Stats en tom sträng.  
+--- Snittet skrivs med datorns kulturinställning, 12,5 i sv-SE och 12.5 i en-US. Misstänkt, eftersom samma data ger olika resultat på olika datorer. Testet sätter kulturen och återställer den i `finally`, annars kan andra tester på samma tråd få fel kultur.  
+-- Karakteriseringstester för ExportCsv:  
+--- Rubrikraden plus id, namn och e-post per kund. Företag och affärsvärde kommer inte med.  
+--- Semikolon i namnet escapas inte, så "Anna; VD" ger en extra kolumn och raden går sönder. Misstänkt.  
+--- Utan kunder ger ExportCsv bara rubrikraden.  
+-- Karakteriseringstester för SendWelcomeMail:  
+--- Metoden skickar inget mejl utan skriver en rad till konsolen. Testet fångar utskriften med `Console.SetOut` och jämför hela texten.  
+--- E-posten kontrolleras inte, så "inte-en-adress" får också ett "mejl". Misstänkt.  
+--- En null-kund ger NullReferenceException. Misstänkt, eftersom undantaget inte kastas med flit utan uppstår när `c.Email` läses. Ett avsiktligt fel hade varit ArgumentNullException.  
+-- Efter alla metoder i kundtjänsten ger `dotnet test` 81 tester: 78 gröna och samma 3 röda som från start.  
 
 ## 2. Buggarna
 - Lista de buggar ni hittade. För varje: vad var det, hur hittade ni den (test, läsning, klickande) och hur rättade ni den?
@@ -148,7 +161,7 @@ Jag har använt AI-stöd: Claude Code (Anthropic, modellen Claude Opus 5.5) i te
 - För Search och Add (#32, 18 december) gav Claude förslag på testfall som InlineData-rader till Search-testerna och skrev förslag på commitmeddelanden. Claude granskade testerna och pekade på fel, t.ex. att `Select` i stället för `Where` gjorde ett test grönt av fel anledning och jag rättade dem.
 - För Delete, GetById och Archive (#32, 19 december) kontrollerade Claude testerna och körde `dotnet test`.
 - LSP-brottet i Archive (19 december): jag hittade det när vi läste Archive inför testerna. På min begäran skrev Claude en kommentar om det på issue #35 och en punkt om det i avsnitt 3 i den här reflektionen.
-- För anteckningarna (AddNote, DeleteNote och GetNotes, #32, 19 december) valde jag vilka fall testerna skulle låsa, och Claude formulerade testerna.
+- För anteckningarna (AddNote, DeleteNote och GetNotes) samt Stats, ExportCsv och SendWelcomeMail (#32, 19 december) valde jag vilka fall testerna skulle låsa, och Claude formulerade testerna.
 - [Fyll på löpande: har AI använts till att förklara, granska eller generera kod eller tester? Vad ändrade jag själv?]
 
 **Kodkontroll inför inlämning:**
