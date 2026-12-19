@@ -143,11 +143,20 @@ public class HelpersTests
     [InlineData(00.005, "0,005 kr")]
     public void Money_does_not_get_rounded(double cash, string expected)
     {
-        CultureInfo.CurrentCulture = new CultureInfo("sv-SE");
+        var originalCulture = CultureInfo.CurrentCulture;
 
-        var result = Helpers.Money(cash);
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("sv-SE");
 
-        Assert.Equal(expected, result);
+            var result = Helpers.Money(cash);
+
+            Assert.Equal(expected, result);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
     }
 
     //karakterisering: nuvarande beteende = misstänkt

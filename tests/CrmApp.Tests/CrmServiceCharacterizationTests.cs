@@ -217,4 +217,307 @@ public class CrmServiceCharacterizationTests
         Assert.Equal(name, added.Name);
         Assert.Equal(email, added.Email);
     }
+
+    [Fact]
+    public void Delete_removes_customer_if_id_exists()
+    {
+        _svc.Delete(1);
+        
+        Assert.Equal(new[] { 2 }, Store.Customers.Select(c => c.Id));
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void Delete_with_unknown_id_does_nothing_silently()
+    {
+        _svc.Delete(99);
+
+        Assert.Equal(new[] { 1, 2 }, Store.Customers.Select(c => c.Id));
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void Delete_removes_all_customers_sharing_the_same_id()
+    {
+        Store.Customers.Add(new Customer { Id = 2, Name = "Cecilia Dubblett", Email = "cecilia@example.test" });
+
+        _svc.Delete(2);
+
+        Assert.Equal(new[] { 1 }, Store.Customers.Select(c => c.Id));
+    }
+
+    [Fact]
+    public void Archive_standard_customer_sets_status_to_arkiverad()
+    {
+        _svc.Archive(1);
+
+        Assert.Equal("Arkiverad", _svc.GetById(1)!.Status);
+        Assert.Equal("Lead", _svc.GetById(2)!.Status);
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt (LSP-brott).
+    [Fact]
+    public void Archive_premium_customer_throws_and_keeps_status()
+    {
+        var excep = Assert.Throws<NotSupportedException>(() => _svc.Archive(2));
+
+        Assert.Equal("Premiumkunder kan inte arkiveras", excep.Message);
+        Assert.Equal("Lead", _svc.GetById(2)!.Status);
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void Archive_with_unknown_id_does_nothing_silently()
+    {
+        var excep = Record.Exception(() => _svc.Archive(99));
+
+        Assert.Null(excep);
+        Assert.Equal("Lead", _svc.GetById(1)!.Status);
+        Assert.Equal("Lead", _svc.GetById(2)!.Status);
+    }
+
+    [Fact]
+    public void GetById_with_unknown_id_returns_null()
+    {
+        var customer = _svc.GetById(99);
+
+        Assert.Null(customer);
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void GetById_with_duplicate_ids_returns_the_first_customer()
+    {
+        Store.Customers.Add(new Customer { Id = 2, Name = "Cecilia Dubblett", Email = "cecilia@example.test" });
+
+        var customer = _svc.GetById(2)!;
+
+        Assert.Equal("Bo Testsson", customer.Name);
+    }
+
+    [Fact]
+    public void AddNote_sets_id_to_count_plus_one_and_ignores_given_id()
+    {
+        var first = new Note { Id = 42, CustomerId = 1, Text = "Första" };
+        var second = new Note { Id = 42, CustomerId = 1, Text = "Andra" };
+
+        _svc.AddNote(first);
+        _svc.AddNote(second);
+
+        Assert.Equal(new[] { 1, 2 }, Store.Notes.Select(n => n.Id));
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void AddNote_after_DeleteNote_gives_duplicate_ids()
+    {
+        _svc.AddNote(new Note { CustomerId = 1, Text = "Första" });
+        _svc.AddNote(new Note { CustomerId = 2, Text = "Andra" });
+        _svc.DeleteNote(1);
+
+        _svc.AddNote(new Note { CustomerId = 1, Text = "Tredje" });
+
+        Assert.Equal(new[] { 2, 2 }, Store.Notes.Select(n => n.Id));
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void AddNote_does_not_check_that_customer_exists()
+    {
+        _svc.AddNote(new Note { CustomerId = 99, Text = "Till ingen" });
+
+        var note = Assert.Single(Store.Notes);
+        Assert.Equal(99, note.CustomerId);
+    }
+
+    [Fact]
+    public void DeleteNote_removes_only_the_note_with_given_id()
+    {
+        Store.Notes.Add(new Note { Id = 1, CustomerId = 1, Text = "Ett" });
+        Store.Notes.Add(new Note { Id = 2, CustomerId = 2, Text = "Två" });
+
+        _svc.DeleteNote(1);
+
+        Assert.Equal(new[] { 2 }, Store.Notes.Select(n => n.Id));
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void DeleteNote_with_unknown_id_does_nothing_silently()
+    {
+        Store.Notes.Add(new Note { Id = 1, CustomerId = 1, Text = "Ett" });
+
+        var exception = Record.Exception(() => _svc.DeleteNote(99));
+
+        Assert.Null(exception);
+        Assert.Equal(new[] { 1 }, Store.Notes.Select(n => n.Id));
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void DeleteNote_removes_all_notes_sharing_the_same_id()
+    {
+        Store.Notes.Add(new Note { Id = 1, CustomerId = 1, Text = "Ett" });
+        Store.Notes.Add(new Note { Id = 2, CustomerId = 1, Text = "Två" });
+        Store.Notes.Add(new Note { Id = 2, CustomerId = 2, Text = "Också två" });
+
+        _svc.DeleteNote(2);
+
+        Assert.Equal(new[] { 1 }, Store.Notes.Select(n => n.Id));
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void GetNotes_returns_the_store_list_itself_so_changes_leak_into_store()
+    {
+        var notes = _svc.GetNotes();
+
+        notes.Add(new Note { Id = 7, CustomerId = 1, Text = "Bakvägen" });
+
+        var stored = Assert.Single(Store.Notes);
+        Assert.Equal("Bakvägen", stored.Text);
+    }
+
+    [Fact]
+    public void Stats_gives_count_and_average_per_status()
+    {
+        Store.Customers[0].Status = "Active";
+        Store.Customers[0].DealValue = 100;
+        Store.Customers[1].Status = "Lead";
+        Store.Customers[1].DealValue = 200;
+
+        var result = _svc.Stats();
+
+        Assert.Equal("Active: 1 st, snitt 100\nLead: 1 st, snitt 200\n", result);
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void Stats_ignores_archived_customers()
+    {
+        Store.Customers[0].Status = "Arkiverad";
+        Store.Customers[0].DealValue = 100;
+        Store.Customers[1].Status = "Lead";
+        Store.Customers[1].DealValue = 200;
+
+        var result = _svc.Stats();
+
+        Assert.Equal("Lead: 1 st, snitt 200\n", result);
+    }
+
+    [Fact]
+    public void Stats_with_no_customers_returns_empty_string()
+    {
+        Store.Customers.Clear();
+
+        var result = _svc.Stats();
+
+        Assert.Equal("", result);
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Theory]
+    [InlineData("sv-SE", "Active: 2 st, snitt 12,5\n")]
+    [InlineData("en-US", "Active: 2 st, snitt 12.5\n")]
+    public void Stats_average_is_formatted_with_current_culture(string culture, string expected)
+    {
+        Store.Customers[0].Status = "Active";
+        Store.Customers[0].DealValue = 10;
+        Store.Customers[1].Status = "Active";
+        Store.Customers[1].DealValue = 15;
+        var originalCulture = System.Globalization.CultureInfo.CurrentCulture;
+
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo(culture);
+
+            var result = _svc.Stats();
+
+            Assert.Equal(expected, result);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = originalCulture;
+        }
+    }
+
+    [Fact]
+    public void ExportCsv_writes_header_and_id_name_email_per_customer()
+    {
+        var result = _svc.ExportCsv();
+
+        Assert.Equal("id;namn;epost\n1;Anna Exempel;anna@example.test\n2;Bo Testsson;bo@example.test\n", result);
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void ExportCsv_does_not_escape_semicolon_in_name()
+    {
+        Store.Customers[0].Name = "Anna; VD";
+
+        var result = _svc.ExportCsv();
+
+        var annaRow = result.Split('\n')[1];
+        Assert.Equal("1;Anna; VD;anna@example.test", annaRow);
+        Assert.Equal(4, annaRow.Split(';').Length);
+    }
+
+    [Fact]
+    public void ExportCsv_with_no_customers_returns_only_header()
+    {
+        Store.Customers.Clear();
+
+        var result = _svc.ExportCsv();
+
+        Assert.Equal("id;namn;epost\n", result);
+    }
+
+    [Fact]
+    public void SendWelcomeMail_writes_message_to_console()
+    {
+        var originalOut = Console.Out;
+        var output = new StringWriter();
+
+        try
+        {
+            Console.SetOut(output);
+
+            _svc.SendWelcomeMail(Store.Customers[0]);
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+
+        Assert.Equal("Skickar mejl till anna@example.test: Välkommen Anna Exempel" + Environment.NewLine, output.ToString());
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void SendWelcomeMail_does_not_validate_email()
+    {
+        var customer = new Customer { Name = "Ogiltig Adress", Email = "inte-en-adress" };
+        var originalOut = Console.Out;
+        var output = new StringWriter();
+
+        try
+        {
+            Console.SetOut(output);
+
+            _svc.SendWelcomeMail(customer);
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+
+        Assert.Equal("Skickar mejl till inte-en-adress: Välkommen Ogiltig Adress" + Environment.NewLine, output.ToString());
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void SendWelcomeMail_with_null_customer_unintentionally_throws_NullReferenceException()
+    {
+        Assert.Throws<NullReferenceException>(() => _svc.SendWelcomeMail(null!));
+    }
 }   

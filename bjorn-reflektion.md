@@ -58,7 +58,41 @@ Jag körde en täckningsrapport (`dotnet test --collect:"XPlat Code Coverage"`).
 --- Delete följt av Add kan ge två kunder med samma id. Det är samma bugg som gör det gamla testet add_gives_every_customer_a_unique_id rött.  
 --- Dubblettkontrollen är skiftlägeskänslig, så "ANNA@example.test" släpps igenom fast "anna@example.test" redan finns.  
 --- Add validerar varken namn eller e-post till skillnad från Update. Tomt namn och e-post utan @ sparas.  
--- Efter Update, Search och Add ger `dotnet test` 55 tester: 52 gröna och samma 3 röda som från start.  
+-- Karakteriseringstester för Delete:  
+--- Delete tar bort kunden med givet id och låter de andra vara.  
+--- Okänt id gör ingenting och kastar inget. Misstänkt, eftersom den som anropar aldrig får veta att inget togs bort.  
+--- Finns två kunder med samma id (vilket Add kan ge, se ovan) tas båda bort. Misstänkt.  
+-- Karakteriseringstester för GetById:  
+--- Okänt id ger null.  
+--- Med dubbla id returneras den första kunden. Misstänkt, eftersom den andra kunden då inte går att nå via id.  
+-- Karakteriseringstester för Archive:  
+--- En vanlig kund får status "Arkiverad" och andra kunder påverkas inte.  
+--- En premiumkund kastar NotSupportedException och behåller sin status. Misstänkt, det är ett LSP-brott (se avsnitt 3).  
+--- Okänt id gör ingenting och kastar inget. Misstänkt.  
+-- Karakteriseringstester för anteckningarna (AddNote, DeleteNote, GetNotes):  
+--- AddNote sätter id till antal + 1 och ignorerar id:t som skickas in, samma sätt som Add.  
+--- AddNote efter DeleteNote kan därför ge två anteckningar med samma id. Misstänkt, samma bugg som i Add.  
+--- AddNote kontrollerar inte att kunden finns, så en anteckning till kund 99 sparas. Misstänkt.  
+--- DeleteNote tar bort bara anteckningen med givet id. Okänt id gör ingenting och kastar inget, och finns två med samma id tas båda bort. Båda misstänkta, samma beteende som Delete.  
+--- GetNotes returnerar själva listan i Store och inte en kopia så den som lägger till i listan ändrar lagret utan att gå via tjänsten. Misstänkt.  
+-- Karakteriseringstester för Stats:  
+--- Stats ger antal och snitt per status, t.ex. "Active: 1 st, snitt 100\n".  
+--- Kunder med status "Arkiverad" räknas inte alls, eftersom Stats bara känner till Active, Lead och Lost. Misstänkt.  
+--- Utan kunder ger Stats en tom sträng.  
+--- Snittet skrivs med datorns kulturinställning, 12,5 i sv-SE och 12.5 i en-US. Misstänkt, eftersom samma data ger olika resultat på olika datorer. Testet sätter kulturen och återställer den i `finally`, annars kan andra tester på samma tråd få fel kultur.  
+-- Karakteriseringstester för ExportCsv:  
+--- Rubrikraden plus id, namn och e-post per kund. Företag och affärsvärde kommer inte med.  
+--- Semikolon i namnet escapas inte, så "Anna; VD" ger en extra kolumn och raden går sönder. Misstänkt.  
+--- Utan kunder ger ExportCsv bara rubrikraden.  
+-- Karakteriseringstester för SendWelcomeMail:  
+--- Metoden skickar inget mejl utan skriver en rad till konsolen. Testet fångar utskriften med `Console.SetOut` och jämför hela texten.  
+--- E-posten kontrolleras inte, så "inte-en-adress" får också ett "mejl". Misstänkt.  
+--- En null-kund ger NullReferenceException. Misstänkt, eftersom undantaget inte kastas med flit utan uppstår när `c.Email` läses. Ett avsiktligt fel hade varit ArgumentNullException.  
+-- Efter alla metoder i kundtjänsten ger `dotnet test` 81 tester: 78 gröna och samma 3 röda som från start.  
+- Siffror före steg 3 (19 december, commit f1278c7), att jämföra med efter refaktoreringen:  
+-- Produktionskod (src/CrmApp, .cs och .razor): 15 filer, 647 rader. CrmService.cs 111, Helpers.cs 57, Models.cs 34, Store.cs 27, Program.cs 23, Customers.razor 182, Notes.razor 59, övriga sidor och layout 154.  
+-- Testkod: 3 filer, 790 rader. 81 tester: 78 gröna och 3 röda.  
+-- Täckning: 45 % av raderna (132 av 296) och 44 % av grenarna (36 av 82). Säkerhetsnätet ökade från 24 % till 45 % av raderna tack vare karakteriseringstesterna. CrmService och Pricing har 100 % radtäckning, Helpers 71 %. Razor-sidorna och Program.cs har 0 %, så den logik som ligger i Customers.razor och Notes.razor är fortfarande otestad.  
 
 ## 2. Buggarna
 - Lista de buggar ni hittade. För varje: vad var det, hur hittade ni den (test, läsning, klickande) och hur rättade ni den?
@@ -70,6 +104,8 @@ För **varje** princip ni arbetat med (SRP, OCP, LSP, ISP, DIP):
 - Vilket brott fanns i koden (visa en konkret plats)?
 - Vad gjorde ni?
 - Vad vann ni, och vad kostade det (mer kod, fler filer, svårare att följa)?
+
+-- LSP, brottet: `PremiumCustomer.Archive()` (Models.cs) kastar NotSupportedException medan `Customer.Archive()` sätter Status till "Arkiverad". `CrmService.Archive` anropar `GetById(id)?.Archive()` utan att veta vilken subtyp det är så en PremiumCustomer kan inte användas överallt där en Customer förväntas. Jag hittade det när jag skrev karakteriseringstester för Archive i steg 2b. [Fyll i i steg 3: vad vi gjorde och vad det kostade.]
 
 ## 4. Avvägningar
 - Var valde ni att **inte** följa en princip fullt ut, eller stannade ni tidigare än ni kunde? Varför?
@@ -127,6 +163,9 @@ Jag har använt AI-stöd: Claude Code (Anthropic, modellen Claude Opus 5.5) i te
 - Steg 2a, bedömning av befintliga tester (#31): jag bedömde testerna och körde täckningsrapporten själv. Claude granskade mina bedömningar i reflektionen.
 - Steg 2b, karakteriseringstester (#32, 18 december): Claude jämförde Christophers commits med issue #32 och listade vad som var kvar. Sedan höll Claude koll på vad som var nästa steg i arbetet. Jag skrev testerna själv, och Claude granskade dom och körde `dotnet test`.
 - För Search och Add (#32, 18 december) gav Claude förslag på testfall som InlineData-rader till Search-testerna och skrev förslag på commitmeddelanden. Claude granskade testerna och pekade på fel, t.ex. att `Select` i stället för `Where` gjorde ett test grönt av fel anledning och jag rättade dem.
+- För Delete, GetById och Archive (#32, 19 december) kontrollerade Claude testerna och körde `dotnet test`.
+- LSP-brottet i Archive (19 december): jag hittade det när vi läste Archive inför testerna. På min begäran skrev Claude en kommentar om det på issue #35 och en punkt om det i avsnitt 3 i den här reflektionen.
+- För anteckningarna (AddNote, DeleteNote och GetNotes) samt Stats, ExportCsv och SendWelcomeMail (#32, 19 december) valde jag vilka fall testerna skulle låsa, och Claude formulerade testerna.
 - [Fyll på löpande: har AI använts till att förklara, granska eller generera kod eller tester? Vad ändrade jag själv?]
 
 **Kodkontroll inför inlämning:**
