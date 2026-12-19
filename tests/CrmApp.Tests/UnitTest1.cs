@@ -108,13 +108,6 @@ public class HelpersTests
     }
 
     [Fact]
-    public void Email_with_only_at_sign_is_accepted()
-    {
-        //Varför ett test på detta? Den godkänner något som är fel.
-        Assert.True(Helpers.IsValidEmail("@"));
-    }
-
-    [Fact]
     public void Email_without_domain_is_invalid()
     {
         //Borde vara en theory och testa med och utan domän:
@@ -123,18 +116,6 @@ public class HelpersTests
         // [InlineData("anna@", false)]
         // [InlineData("anna", false)]
         Assert.False(Helpers.IsValidEmail("anna@"));
-    }
-
-    //karakterisering: nuvarande beteende = misstänkt
-    [Theory]
-    [InlineData("anna@")]
-    [InlineData(" @ ")]
-    [InlineData("@@")]
-    public void At_is_always_an_accepted_email(string email)
-    {
-        var result = Helpers.IsValidEmail(email);
-
-        Assert.True(result);
     }
 
     //karakterisering: nuvarande beteende = misstänkt
