@@ -108,4 +108,37 @@ public class CrmServiceBugTests
         var annaRow = result.Split('\n')[1];
         Assert.Equal("1;\"Anna; VD\";anna@example.test", annaRow);
     }
+
+    [Fact]
+    public void GetPage_shows_every_customer_on_some_page()
+    {
+        var customers = Enumerable.Range(1, 7).Select(i => new Customer { Id = i }).ToList();
+
+        var shown = Enumerable.Range(0, 3)
+            .SelectMany(page => _svc.GetPage(customers, page, 3))
+            .Select(c => c.Id)
+            .ToArray();
+
+        Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7 }, shown);
+    }
+
+    [Fact]
+    public void SaveNewCustomer_reports_failure_when_email_already_exists()
+    {
+        var result = _svc.SaveNewCustomer("Anna Två", "anna@example.test", "", "Standard", 0);
+
+        Assert.False(result.Success);
+        Assert.Equal("E-post finns redan", result.Message);
+        Assert.Equal(2, _svc.GetAll().Count);
+    }
+
+    [Fact]
+    public void GetCustomerName_for_deleted_customer_gives_placeholder()
+    {
+        _svc.Delete(1);
+
+        var result = _svc.GetCustomerName(1);
+
+        Assert.Equal("(raderad kund)", result);
+    }
 }

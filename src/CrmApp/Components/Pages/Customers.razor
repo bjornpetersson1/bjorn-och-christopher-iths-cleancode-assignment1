@@ -64,6 +64,7 @@
 <pre>@stats</pre>
 
 @code {
+    private const int PageSize = 10;
     private List<Customer> all = new();
     private List<Customer> pageItems = new();
     private string search = "";
@@ -90,7 +91,7 @@
 
     private void Paginate()
     {
-        pageItems = all.Skip(page * 10).Take(9).ToList();
+        pageItems = svc.GetPage(all, page, PageSize);
     }
 
     private void DoSearch()
@@ -124,7 +125,7 @@
 
     private void Next()
     {
-        if ((page + 1) * 10 < all.Count) page++;
+        if ((page + 1) * PageSize < all.Count) page++;
         Paginate();
     }
 
@@ -142,41 +143,13 @@
 
     private void Save()
     {
-        // TODO: flytta validering
-        if (name != "")
+        var result = svc.SaveNewCustomer(name, email, company, type, dealValue);
+        msg = result.Message;
+        if (result.Success)
         {
-            if (email != "")
-            {
-                if (email.Contains("@"))
-                {
-                    if (Helpers.IsValidEmail(email))
-                    {
-                        try
-                        {
-                            Customer tmp;
-                            if (type == "Premium") tmp = new PremiumCustomer();
-                            else tmp = new Customer();
-                            tmp.Name = name;
-                            tmp.Email = email;
-                            tmp.Company = company;
-                            tmp.Type = type;
-                            tmp.Status = "Lead";
-                            tmp.DealValue = dealValue;
-                            svc.Add(tmp);
-                            svc.SendWelcomeMail(tmp);
-                        }
-                        catch { }
-                        msg = "Sparat!";
-                        name = ""; email = ""; company = ""; dealValue = 0;
-                        stats = svc.Stats();
-                        Load();
-                    }
-                    else { msg = "Ogiltig e-post"; }
-                }
-                else { msg = "Ogiltig e-post"; }
-            }
-            else { msg = "E-post saknas"; }
+            name = ""; email = ""; company = ""; dealValue = 0;
+            stats = svc.Stats();
+            Load();
         }
-        else { msg = "Namn saknas"; }
     }
 }
