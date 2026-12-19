@@ -179,7 +179,7 @@ public class HelpersTests
 [Collection("Store")]
 public class CrmServiceTests
 {
-    private readonly CrmService _svc = new CrmService(new CustomerRepository());
+    private readonly CrmService _svc = new CrmService(new CustomerRepository(), new NoteRepository());
 
     public CrmServiceTests()
     {

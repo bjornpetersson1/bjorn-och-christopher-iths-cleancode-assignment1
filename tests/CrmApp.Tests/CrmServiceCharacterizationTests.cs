@@ -6,7 +6,7 @@ namespace CrmApp.Tests;
 [Collection("Store")]
 public class CrmServiceCharacterizationTests
 {
-    private readonly CrmService _svc = new CrmService(new CustomerRepository());
+    private readonly CrmService _svc = new CrmService(new CustomerRepository(), new NoteRepository());
 
     public CrmServiceCharacterizationTests()
     {

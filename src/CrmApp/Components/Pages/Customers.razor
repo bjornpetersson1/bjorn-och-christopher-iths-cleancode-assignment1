@@ -1,7 +1,7 @@
 @page "/"
 @page "/customers"
-@using CrmApp.Data
 @rendermode InteractiveServer
+@inject ICrmService svc
 
 <PageTitle>Kunder</PageTitle>
 
@@ -64,7 +64,6 @@
 <pre>@stats</pre>
 
 @code {
-    private ICrmService svc = new CrmService(new CustomerRepository());
     private List<Customer> all = new();
     private List<Customer> pageItems = new();
     private string search = "";
