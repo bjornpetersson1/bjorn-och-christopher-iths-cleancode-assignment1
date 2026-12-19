@@ -1,5 +1,6 @@
 using System.Globalization;
 using CrmApp;
+using CrmApp.Data;
 
 namespace CrmApp.Tests;
 //Christopher tar PricingTests
@@ -178,7 +179,7 @@ public class HelpersTests
 [Collection("Store")]
 public class CrmServiceTests
 {
-    private readonly CrmService _svc = new();
+    private readonly CrmService _svc = new CrmService(new CustomerRepository());
 
     public CrmServiceTests()
     {

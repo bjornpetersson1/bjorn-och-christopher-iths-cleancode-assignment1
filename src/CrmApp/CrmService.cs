@@ -1,3 +1,5 @@
+using CrmApp.Data;
+
 namespace CrmApp;
 
 public interface ICrmService
@@ -20,30 +22,34 @@ public interface ICrmService
 
 public class CrmService : ICrmService
 {
-    public List<Customer> GetAll() => Store.Customers;
+    private readonly ICustomerRepository _customers;
 
-    public Customer? GetById(int id) => Store.Customers.FirstOrDefault(c => c.Id == id);
+    public CrmService(ICustomerRepository customers)
+    {
+        _customers = customers;
+    }
+    public List<Customer> GetAll() => _customers.GetAll();
+
+    public Customer? GetById(int id) => _customers.GetById(id);
 
     public void Add(Customer c)
     {
-        if (Store.Customers.Any(x => x.Email == c.Email))
+        if (_customers.GetAll().Any(x => x.Email == c.Email))
             throw new InvalidOperationException("E-post finns redan");
-        c.Id = Store.Customers.Count + 1;
-        Store.Customers.Add(c);
+
+        _customers.Add(c);
     }
 
     public void Update(Customer c)
     {
-        var old = GetById(c.Id);
+        var old = _customers.GetById(c.Id);
         if (old == null) return;
         if (c.Email.Contains("@") == false)
             throw new InvalidOperationException("Ogiltig e-post");
         if (c.Name == "")
             throw new InvalidOperationException("Namn saknas");
-        old.Name = c.Name;
-        old.Email = c.Email;
-        old.Company = c.Company;
-        old.DealValue = c.DealValue;
+
+        _customers.Update(c);
     }
 
     public void Delete(int id)
