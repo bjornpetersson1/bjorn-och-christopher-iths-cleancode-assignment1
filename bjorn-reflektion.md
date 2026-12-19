@@ -120,6 +120,8 @@ För **varje** princip ni arbetat med (SRP, OCP, LSP, ISP, DIP):
 - Beskriv en red-green-refactor-runda ur er historik (ange commit). Vad skrev ni först och varför?
 - När bröt ni mot cykeln, och vad hände då?
 
+- I steg 5 började jag med röd–grön per bugg (`IsValidEmail`: c083c3c och sedan 62c6e83) men efter första buggen bytte vi till att skriva alla röda tester först (bcf8ce0, sju buggar i `CrmServiceBugTests`). Vi ville få en överblick innan vi ändrade något för att se vilka buggar som hänger ihop. Ett exempel är att `Update` har en egen `Contains("@")` och därför inte följer den nya regeln i `IsValidEmail`. Det andra skälet var att fixarna rör `CrmService.cs` och `Data/`, där Christopher refaktorerade samtidigt. Testerna kunde jag skriva utan att störa honom. Kostnaden är att många tester är röda samtidigt och att varje test:-commit hamnar långt ifrån sin fix:-commit i historiken.
+
 ## 6. Utökningen
 - Vad lade ni till i steg 4? Vad behövde ni **inte** ändra i den gamla koden? Vad visar det?
 
