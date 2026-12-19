@@ -34,7 +34,7 @@
 </div>
 
 @code {
-    private ICrmService svc = new CrmService(new CustomerRepository());
+    private ICrmService svc = new CrmService(new CustomerRepository(), new NoteRepository());
     private List<Note> notes = new();
     private int customerId = 1;
     private string text = "";

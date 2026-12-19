@@ -23,11 +23,14 @@ public interface ICrmService
 public class CrmService : ICrmService
 {
     private readonly ICustomerRepository _customers;
+    private readonly INoteRepository _notes;
 
-    public CrmService(ICustomerRepository customers)
+    public CrmService(ICustomerRepository customers, INoteRepository notes)
     {
         _customers = customers;
+        _notes = notes;
     }
+
     public List<Customer> GetAll() => _customers.GetAll();
 
     public Customer? GetById(int id) => _customers.GetById(id);
@@ -69,17 +72,16 @@ public class CrmService : ICrmService
             .ToList();
     }
 
-    public List<Note> GetNotes() => Store.Notes;
+    public List<Note> GetNotes() => _notes.GetAll();
 
     public void AddNote(Note n)
     {
-        n.Id = Store.Notes.Count + 1;
-        Store.Notes.Add(n);
+        _notes.Add(n);
     }
 
     public void DeleteNote(int id)
     {
-        Store.Notes.RemoveAll(n => n.Id == id);
+        _notes.Delete(id);
     }
 
     public double GetTotalValue() => _customers.GetAll().Sum(c => c.DealValue);
