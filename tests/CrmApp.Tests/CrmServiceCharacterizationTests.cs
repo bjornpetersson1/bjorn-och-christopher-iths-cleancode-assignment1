@@ -1,11 +1,12 @@
 using System;
+using CrmApp.Data;
 
 namespace CrmApp.Tests;
 
 [Collection("Store")]
 public class CrmServiceCharacterizationTests
 {
-    private readonly CrmService _svc = new();
+    private readonly CrmService _svc = new CrmService(new CustomerRepository());
 
     public CrmServiceCharacterizationTests()
     {
@@ -22,9 +23,9 @@ public class CrmServiceCharacterizationTests
     public void Update_with_unknown_id_falls_through_silently()
     {
         var unkownCustomer = new Customer { Id = 99, Name = "Unknownid Example", Email = "example@test.se" };
-        
+
         _svc.Update(unkownCustomer);
-        
+
         var names = Store.Customers.Select(c => c.Name);
         Assert.Equal(2, Store.Customers.Count);
         Assert.DoesNotContain(unkownCustomer.Name, names);
@@ -36,10 +37,10 @@ public class CrmServiceCharacterizationTests
         var updateCustomerWith = new Customer { Id = 1,Name = "New Anna", Email = "annas-nya-email"};
 
         var excep = Assert.Throws<InvalidOperationException>(() => _svc.Update(updateCustomerWith));
-        
+
         var customerAnna = _svc.GetById(1)!;
         Assert.Equal("Ogiltig e-post", excep.Message);
-        Assert.Equal("anna@example.test", customerAnna.Email);        
+        Assert.Equal("anna@example.test", customerAnna.Email);
     }
 
     [Fact]
@@ -68,7 +69,7 @@ public class CrmServiceCharacterizationTests
         var updatedCustomer = _svc.GetById(1)!;
         Assert.Equal(name, updatedCustomer.Name);
     }
-    
+
     [Fact]
     public void Update_customer_saves_four_fields()
     {
@@ -87,10 +88,10 @@ public class CrmServiceCharacterizationTests
     [Fact]
     public void Update_type_and_status_doesnt_alter_the_customer()
     {
-        var updateCustomerWith = new Customer { Id = 1, 
-                                                Name = "Anna", 
-                                                Email = "email@email.se", 
-                                                Type = "NotPremium", 
+        var updateCustomerWith = new Customer { Id = 1,
+                                                Name = "Anna",
+                                                Email = "email@email.se",
+                                                Type = "NotPremium",
                                                 Status = "IceCold"};
 
         _svc.Update(updateCustomerWith);
@@ -102,7 +103,7 @@ public class CrmServiceCharacterizationTests
 
     // karakterisering: nuvarande beteende, misstänkt.
     [Theory]
-    [InlineData("Anna", new[] { 1 })]  
+    [InlineData("Anna", new[] { 1 })]
     [InlineData("anna", new int[] { })]
     [InlineData("ANNA", new int[] { })]
     [InlineData("Testsson", new[] { 2 })]
@@ -182,7 +183,7 @@ public class CrmServiceCharacterizationTests
     public void Add_customer_after_deleting_not_the_customer_with_the_highest_id_causes_several_customers_with_same_id()
     {
         var customerToAdd = new Customer {Id = 0, Name = "Björn", Email = "bjorn@example.test"};
-        
+
         _svc.Delete(1);
         _svc.Add(customerToAdd);
 
@@ -222,7 +223,7 @@ public class CrmServiceCharacterizationTests
     public void Delete_removes_customer_if_id_exists()
     {
         _svc.Delete(1);
-        
+
         Assert.Equal(new[] { 2 }, Store.Customers.Select(c => c.Id));
     }
 
@@ -520,4 +521,4 @@ public class CrmServiceCharacterizationTests
     {
         Assert.Throws<NullReferenceException>(() => _svc.SendWelcomeMail(null!));
     }
-}   
+}
