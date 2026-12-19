@@ -294,4 +294,87 @@ public class CrmServiceCharacterizationTests
 
         Assert.Equal("Bo Testsson", customer.Name);
     }
+
+    [Fact]
+    public void AddNote_sets_id_to_count_plus_one_and_ignores_given_id()
+    {
+        var first = new Note { Id = 42, CustomerId = 1, Text = "Första" };
+        var second = new Note { Id = 42, CustomerId = 1, Text = "Andra" };
+
+        _svc.AddNote(first);
+        _svc.AddNote(second);
+
+        Assert.Equal(new[] { 1, 2 }, Store.Notes.Select(n => n.Id));
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void AddNote_after_DeleteNote_gives_duplicate_ids()
+    {
+        _svc.AddNote(new Note { CustomerId = 1, Text = "Första" });
+        _svc.AddNote(new Note { CustomerId = 2, Text = "Andra" });
+        _svc.DeleteNote(1);
+
+        _svc.AddNote(new Note { CustomerId = 1, Text = "Tredje" });
+
+        Assert.Equal(new[] { 2, 2 }, Store.Notes.Select(n => n.Id));
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void AddNote_does_not_check_that_customer_exists()
+    {
+        _svc.AddNote(new Note { CustomerId = 99, Text = "Till ingen" });
+
+        var note = Assert.Single(Store.Notes);
+        Assert.Equal(99, note.CustomerId);
+    }
+
+    [Fact]
+    public void DeleteNote_removes_only_the_note_with_given_id()
+    {
+        Store.Notes.Add(new Note { Id = 1, CustomerId = 1, Text = "Ett" });
+        Store.Notes.Add(new Note { Id = 2, CustomerId = 2, Text = "Två" });
+
+        _svc.DeleteNote(1);
+
+        Assert.Equal(new[] { 2 }, Store.Notes.Select(n => n.Id));
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void DeleteNote_with_unknown_id_does_nothing_silently()
+    {
+        Store.Notes.Add(new Note { Id = 1, CustomerId = 1, Text = "Ett" });
+
+        var exception = Record.Exception(() => _svc.DeleteNote(99));
+
+        Assert.Null(exception);
+        Assert.Equal(new[] { 1 }, Store.Notes.Select(n => n.Id));
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void DeleteNote_removes_all_notes_sharing_the_same_id()
+    {
+        Store.Notes.Add(new Note { Id = 1, CustomerId = 1, Text = "Ett" });
+        Store.Notes.Add(new Note { Id = 2, CustomerId = 1, Text = "Två" });
+        Store.Notes.Add(new Note { Id = 2, CustomerId = 2, Text = "Också två" });
+
+        _svc.DeleteNote(2);
+
+        Assert.Equal(new[] { 1 }, Store.Notes.Select(n => n.Id));
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void GetNotes_returns_the_store_list_itself_so_changes_leak_into_store()
+    {
+        var notes = _svc.GetNotes();
+
+        notes.Add(new Note { Id = 7, CustomerId = 1, Text = "Bakvägen" });
+
+        var stored = Assert.Single(Store.Notes);
+        Assert.Equal("Bakvägen", stored.Text);
+    }
 }   
