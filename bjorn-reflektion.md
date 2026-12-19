@@ -89,6 +89,10 @@ Jag körde en täckningsrapport (`dotnet test --collect:"XPlat Code Coverage"`).
 --- E-posten kontrolleras inte, så "inte-en-adress" får också ett "mejl". Misstänkt.  
 --- En null-kund ger NullReferenceException. Misstänkt, eftersom undantaget inte kastas med flit utan uppstår när `c.Email` läses. Ett avsiktligt fel hade varit ArgumentNullException.  
 -- Efter alla metoder i kundtjänsten ger `dotnet test` 81 tester: 78 gröna och samma 3 röda som från start.  
+- Siffror före steg 3 (19 december, commit f1278c7), att jämföra med efter refaktoreringen:  
+-- Produktionskod (src/CrmApp, .cs och .razor): 15 filer, 647 rader. CrmService.cs 111, Helpers.cs 57, Models.cs 34, Store.cs 27, Program.cs 23, Customers.razor 182, Notes.razor 59, övriga sidor och layout 154.  
+-- Testkod: 3 filer, 790 rader. 81 tester: 78 gröna och 3 röda.  
+-- Täckning: 45 % av raderna (132 av 296) och 44 % av grenarna (36 av 82). Säkerhetsnätet ökade från 24 % till 45 % av raderna tack vare karakteriseringstesterna. CrmService och Pricing har 100 % radtäckning, Helpers 71 %. Razor-sidorna och Program.cs har 0 %, så den logik som ligger i Customers.razor och Notes.razor är fortfarande otestad.  
 
 ## 2. Buggarna
 - Lista de buggar ni hittade. För varje: vad var det, hur hittade ni den (test, läsning, klickande) och hur rättade ni den?
