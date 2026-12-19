@@ -14,13 +14,13 @@ Innan jag öppnade koden (steg 1) klickade jag runt i appen och noterade det hä
 - Kan mata in ett minusvärde som pris
 - Både Namn och Företag kan vara tomma fält när en ny kund skapas
 
-- Vilka av de befintliga testerna litade du på, och vilka gjorde du inte? Varför?  
+- Vilka av de befintliga testerna litade du på och vilka gjorde du inte? Varför?  
 Så gick jag till väga: jag körde `dotnet test` och undersökte varför de tre röda testerna (Email_without_domain_is_invalid, Search_finds_customer_by_name_in_any_case och Add_gives_every_customer_a_unique_id) var röda. Sedan läste jag varje test och jämförde vad namnet lovar med vad assert faktiskt kollar, följde testet in i produktionskoden det anropar (t.ex. Add, Search och IsValidEmail) och jämförde med det jag såg när jag klickade runt i appen i steg 1.  
 -- Normal_email_is_valid() ok men otillräckligt. Testet i sig är rätt, en vanlig adress ska vara giltig. Men ett enda positivt fall säger väldigt lite och det är funktionen IsValidEmail som fel och bara kollar efter @, inte testet. Det behövs fler testfall.  
 -- Email_with_only_at_sign_is_accepted() dåligt, testar fel, den godkänner "@" som en giltig epostadress  
 -- Email_without_domain_is_invalid() bra, testet uttrycker rätt regel: en adress utan domän ska vara ogiltig. Det är rött för att IsValidEmail returnerar true, så det är koden som är fel, inte testet.  
 -- Total_value_is_the_sum_of_all_deals() ok men svagt. Det är rätt i sig, men det är ett enda exempel med två kunder, vilket säger lite om regeln "summan av alla deals".  
--- Archiving_a_premium_customer_is_not_supported() ok. Testet låser att Archive på en PremiumCustomer kastar NotSupportedException och att CrmService.Archive släpper igenom undantaget. Det ser avsiktligt ut att premiumkunder inte ska gå att arkivera, men det framgår inte varför man skulle vilja ha den regeln, och testnamnet förklarar det inte heller.  
+-- Archiving_a_premium_customer_is_not_supported() ok. Testet låser att Archive på en PremiumCustomer kastar NotSupportedException och att CrmService.Archive släpper igenom undantaget. Det ser avsiktligt ut att premiumkunder inte ska gå att arkivera, men det framgår inte varför man skulle vilja ha den regeln och testnamnet förklarar det inte heller.  
 -- Add_gives_every_customer_a_unique_id() delvis bra. Regeln (unika id) är rätt och testet är rött för att Add ger dubbletter, så det hittade en bugg i hur id:n sätts på nya customers. Men testet är också svagt: namnet är missvisande eftersom det testar add efter delete och om Add skulle vara trasigt och inte lägga till några kunder alls går testet igenom ändå.  
 -- Standard_customer_pays_price_plus_vat() dåligt, Hårdkodat pris och momssats, funkar men låser momssatsen.  
 -- Premium_customer_gets_ten_percent_off_before_vat() dåligt, Missvisande namn, den testar vad priset är efter moms är pålagt och inte att rabatten ges innan moms  
@@ -36,10 +36,10 @@ Så gick jag till väga: jag körde `dotnet test` och undersökte varför de tre
 Jag körde en täckningsrapport (`dotnet test --collect:"XPlat Code Coverage"`). Före steg 3 täckte testerna 24 % av raderna och 10 % av grenarna. Alla delar vi tänker ändra i steg 3 saknar tester helt eller delvis:  
 -- Kundtjänsten: Update, Stats, ExportCsv och SendWelcomeMail körs aldrig av något test.  
 -- Anteckningar: GetNotes, AddNote och DeleteNote har inga tester alls.  
--- Pris och hjälpklasser: en gren i Pricing.Calc körs aldrig, och Money och Fmt saknar tester. OldCalc körs inte heller, men om den inte används längre ska koden bort i stället för att testas.  
+-- Pris och hjälpklasser: en gren i Pricing.Calc körs aldrig och Money och Fmt saknar tester. OldCalc körs inte heller, men om den inte används längre ska koden bort i stället för att testas.  
 -- Razor-sidorna: logiken i Customers.razor och Notes.razor (sidindelning, sortering, spara) går inte att enhetstesta så länge den ligger i sidorna. Vi valde bort bUnit, eftersom det kändes som out of scope att dra in ett nytt paket för logik som ändå ska flyttas ut. I stället klickar vi igenom sidan och skriver ner vad den gör i dag, flyttar ut logiken test först och jämför med anteckningarna.  
 -- Hög täckning betyder inte bra tester: Search och IsValidEmail har 100 % täckning men bara ett eller två fall var och kantfall saknas.  
-- Vilka tester skrev ni själva, och vad låste de?  
+- Vilka tester skrev ni själva och vad låste de?  
 -- Testisolering (StoreCollection.cs): innan jag skrev nya tester för kundtjänsten kollade jag hur testerna isoleras från varandra. `Store.Customers` och `Store.Notes` är static så det finns en enda lista som alla tester delar. Inom `CrmServiceTests` är det inget problem eftersom xUnit skapar en ny instans per test och konstruktorn nollställer Store före varje test. Men olika testklasser körs parallellt så om en ny testklass (t.ex. för anteckningar) också rör Store kan två tester ändra i listan samtidigt. Då blir testerna ibland röda och ibland gröna (flaky). `[Collection("Store")]` fanns redan på `CrmServiceTests`, men collectionen var inte definierad och kunde därför köras samtidigt som andra. Jag lade till en `[CollectionDefinition("Store", DisableParallelization = true)]` så att alla klasser som rör Store körs en i taget medan övriga tester fortfarande körs parallellt. `dotnet test` gav samma resultat före och efter (24 gröna, samma 3 röda som från start). Nackdelen är att man måste komma ihåg attributet på varje ny testklass som rör Store.  
 -- Karakteriseringstester för Update (CrmServiceCharacterizationTests.cs): jag lade dem i en egen fil och klass, dels för att slippa merge-konflikter med Christopher i UnitTest1.cs, dels för att testerna som låser nuvarande beteende ska vara lätta att hitta när vi rättar buggar i steg 5. Jag läste Update och hittade fyra vägar genom metoden och skrev minst ett test per väg:  
 --- Okänt id: Update gör ingenting och säger inget. Testet kontrollerar att det fortfarande finns 2 kunder och att ingen fick det nya namnet. Misstänkt, eftersom den som anropar aldrig får veta att uppdateringen misslyckades.  
@@ -73,7 +73,7 @@ Jag körde en täckningsrapport (`dotnet test --collect:"XPlat Code Coverage"`).
 --- AddNote sätter id till antal + 1 och ignorerar id:t som skickas in, samma sätt som Add.  
 --- AddNote efter DeleteNote kan därför ge två anteckningar med samma id. Misstänkt, samma bugg som i Add.  
 --- AddNote kontrollerar inte att kunden finns, så en anteckning till kund 99 sparas. Misstänkt.  
---- DeleteNote tar bort bara anteckningen med givet id. Okänt id gör ingenting och kastar inget, och finns två med samma id tas båda bort. Båda misstänkta, samma beteende som Delete.  
+--- DeleteNote tar bort bara anteckningen med givet id. Okänt id gör ingenting och kastar inget och finns två med samma id tas båda bort. Båda misstänkta, samma beteende som Delete.  
 --- GetNotes returnerar själva listan i Store och inte en kopia så den som lägger till i listan ändrar lagret utan att gå via tjänsten. Misstänkt.  
 -- Karakteriseringstester för Stats:  
 --- Stats ger antal och snitt per status, t.ex. "Active: 1 st, snitt 100\n".  
@@ -96,16 +96,22 @@ Jag körde en täckningsrapport (`dotnet test --collect:"XPlat Code Coverage"`).
 
 ## 2. Buggarna
 - Lista de buggar ni hittade. För varje: vad var det, hur hittade ni den (test, läsning, klickande) och hur rättade ni den?
-- Vilken bugg var svårast att se i den gamla koden, och varför? Hjälpte refaktoreringen?
+- Vilken bugg var svårast att se i den gamla koden och varför? Hjälpte refaktoreringen?
 - Tror du att ni hittade alla? Hur skulle du kunna veta det?
 
 - **`IsValidEmail` godkände allt som innehöll @** (`Helpers.cs`). `anna@`, `@`, `@@` och `anna@localhost` räknades som giltiga. Jag hittade den genom testerna: `Email_without_domain_is_invalid` var rött från start och när jag skrev karakteriseringstester låste jag beteendet i `At_is_always_an_accepted_email`. Jag bestämde regeln först (exakt ett @, text före, en punkt i domänen som varken står först eller sist, inga mellanslag) och skrev den som ett rött test med 11 fall i `IsValidEmailTests` (c083c3c). Fixen (62c6e83) är vanlig strängkod i stället för regex så att varje rad motsvarar en del av regeln. De två karakteriseringstesterna som låste felet tog jag bort i samma commit eftersom det nya testet täcker alla deras fall.
+
+- **Tre buggar från steg 1 som nästan föll bort.** Listan med buggkandidater i #37 byggde jag på karakteriseringstesterna och genomgången för SMELLS.md. När alla tio kandidaterna hade röda tester jämfördes listan med vad jag hade antecknat när jag klickade runt i appen i steg 1 (avsnitt 1). Det var Claude som påpekade att tre av mina anteckningar saknades i listan, se avsnitt 10. Jag bedömde att de var buggar och de fick röda tester i 71ec2fa:  
+-- Negativt dealvärde godkänns både när en kund skapas och vid `Update` och då räknar `Pricing.Calc` fram ett negativt pris (-100 ger -125). Christophers karakteriseringstest låser det beteendet.  
+-- En ny kund kan sparas med ett namn som bara är mellanslag och med tomt företag. `SaveNewCustomer` stoppar bara `""` för namnet och kontrollerar inte företaget alls.  
+-- `Pricing.Calc` avrundar inte till hela ören, så VIP med 19,99 ger 20,989499999999996.  
+Det visar att ingen enskild källa räckte. Karakteriseringstesterna låser bara det jag tänkte på att testa och anteckningarna från appen glömdes bort när arbetet flyttade in i koden.
 
 ## 3. SOLID, princip för princip
 För **varje** princip ni arbetat med (SRP, OCP, LSP, ISP, DIP):
 - Vilket brott fanns i koden (visa en konkret plats)?
 - Vad gjorde ni?
-- Vad vann ni, och vad kostade det (mer kod, fler filer, svårare att följa)?
+- Vad vann ni och vad kostade det (mer kod, fler filer, svårare att följa)?
 
 -- LSP, brottet: `PremiumCustomer.Archive()` (Models.cs) kastar NotSupportedException medan `Customer.Archive()` sätter Status till "Arkiverad". `CrmService.Archive` anropar `GetById(id)?.Archive()` utan att veta vilken subtyp det är så en PremiumCustomer kan inte användas överallt där en Customer förväntas. Jag hittade det när jag skrev karakteriseringstester för Archive i steg 2b. [Fyll i i steg 3: vad vi gjorde och vad det kostade.]
 
@@ -114,29 +120,33 @@ För **varje** princip ni arbetat med (SRP, OCP, LSP, ISP, DIP):
 - Vart hade det blivit överdesign? Hur kände ni igen gränsen?  
 -- Testisoleringen i steg 2 är ett medvetet plåster. Den riktiga lösningen är att varje test får sin egen Store, men det kräver att Store görs om och skickas in i CrmService (DIP) och i steg 2 fick vi inte ändra produktionskoden. Jag valde en definierad collection i stället för att stänga av parallell körning i hela testprojektet eftersom bara dom tester som rör Store behöver köras en i taget. En gemensam basklass för testerna valde jag bort eftersom det hade varit överdesign för två eller tre testklasser.  
 -- För att kunna testa buggarna i razor-sidorna (steg 5) flyttade jag ut logiken till `CrmService` och gjorde bara så mycket som behövdes för att testa dem:  
---- `GetPage(customers, page, pageSize)` tar in listan i stället för att hämta den själv. Sidan bläddrar i den lista den visar, som kan vara ett sökresultat eller en sorterad lista. Om metoden hämtade alla kunder själv skulle sökning och sortering försvinna när man bläddrar, och då hade flytten ändrat beteendet. Sidstorleken skickas in som parameter från en konstant `PageSize` i sidan, så att testet kan använda en liten sida och talet 10 bara står på ett ställe.  
---- `Save` gör för mycket: validerar, väljer kundklass, sparar, skickar mejl och bestämmer meddelandet. Ändå flyttade jag den oförändrad till `SaveNewCustomer` och delade inte upp den. Buggen ("Sparat!" fast inget sparades) kommer av två rader tillsammans: `catch { }` sväljer felet, och raden efter sätter "Sparat!" oavsett vad som hände. Om jag bara hade flyttat `try`/`catch` hade "Sparat!" blivit kvar i sidan, och buggen hade inte gått att testa. Därför flyttade jag även den del som avgör om sparandet lyckades och vilket meddelande som visas. Att dela upp metoden hade varit att fixa smells, och de ska bara listas (Long Method och Arrow Code i SMELLS.md). Metoden returnerar en liten `SaveResult(Success, Message)` så att sidan vet om formuläret ska tömmas utan att jämföra med texten "Sparat!".  
---- För anteckningar till en raderad kund valde jag att visa "(raderad kund)" i stället för att radera anteckningarna tillsammans med kunden. Att radera dem är ett affärsbeslut som kunden borde ta, och en ersättningstext är den minsta ändringen som stoppar kraschen.
+--- `GetPage(customers, page, pageSize)` tar in listan i stället för att hämta den själv. Sidan bläddrar i den lista den visar, som kan vara ett sökresultat eller en sorterad lista. Om metoden hämtade alla kunder själv skulle sökning och sortering försvinna när man bläddrar och då hade flytten ändrat beteendet. Sidstorleken skickas in som parameter från en konstant `PageSize` i sidan, så att testet kan använda en liten sida och talet 10 bara står på ett ställe.  
+--- `Save` gör för mycket: validerar, väljer kundklass, sparar, skickar mejl och bestämmer meddelandet. Ändå flyttade jag den oförändrad till `SaveNewCustomer` och delade inte upp den. Buggen ("Sparat!" fast inget sparades) kommer av två rader tillsammans: `catch { }` sväljer felet och raden efter sätter "Sparat!" oavsett vad som hände. Om jag bara hade flyttat `try`/`catch` hade "Sparat!" blivit kvar i sidan och buggen hade inte gått att testa. Därför flyttade jag även den del som avgör om sparandet lyckades och vilket meddelande som visas. Att dela upp metoden hade varit att fixa smells och de ska bara listas (Long Method och Arrow Code i SMELLS.md). Metoden returnerar en liten `SaveResult(Success, Message)` så att sidan vet om formuläret ska tömmas utan att jämföra med texten "Sparat!".  
+--- För anteckningar till en raderad kund valde jag att visa "(raderad kund)" i stället för att radera anteckningarna tillsammans med kunden. Att radera dem är ett affärsbeslut som kunden borde ta och en ersättningstext är den minsta ändringen som stoppar kraschen.  
+-- För de tre buggarna från steg 1 valde jag var reglerna ska ligga:  
+--- Negativt dealvärde stoppas när kunden sparas, både i `SaveNewCustomer` och i `Update` och inte i `Pricing.Calc`. Då kommer ett negativt värde aldrig in i systemet och `Pricing` kan lita på sina indata. Om `Calc` kastade ett undantag skulle värdet ändå sparas och kundsidan skulle krascha när den visar raden.  
+--- Både namn och företag krävs när en kund skapas. Nackdelen är att en privatperson utan företag inte kan läggas in. `Update` kontrollerar fortfarande inte företaget och det är en lucka som vi känner till.  
+--- Avrundningen till ören görs i `Pricing.Calc` och inte bara när priset visas. Då blir beloppet rätt där det räknas ut och alla som anropar får samma pris. `Helpers.Money` visar fortfarande inte alltid två decimaler, men den används inte på någon sida, så det felet syns inte för användaren.  
 
-- Hur förberedde ni koden för att datan en dag ska ligga i en riktig databas? Vad skulle ni behöva ändra, och vad slipper ni ändra?
+- Hur förberedde ni koden för att datan en dag ska ligga i en riktig databas? Vad skulle ni behöva ändra och vad slipper ni ändra?
 
 ## 5. TDD
 - Beskriv en red-green-refactor-runda ur er historik (ange commit). Vad skrev ni först och varför?
-- När bröt ni mot cykeln, och vad hände då?
+- När bröt ni mot cykeln och vad hände då?
 
 - I steg 5 började jag med röd–grön per bugg (`IsValidEmail`: c083c3c och sedan 62c6e83) men efter första buggen bytte vi till att skriva alla röda tester först (bcf8ce0, sju buggar i `CrmServiceBugTests`). Vi ville få en överblick innan vi ändrade något för att se vilka buggar som hänger ihop. Ett exempel är att `Update` har en egen `Contains("@")` och därför inte följer den nya regeln i `IsValidEmail`. Det andra skälet var att fixarna rör `CrmService.cs` och `Data/`, där Christopher refaktorerade samtidigt. Testerna kunde jag skriva utan att störa honom. Kostnaden är att många tester är röda samtidigt och att varje test:-commit hamnar långt ifrån sin fix:-commit i historiken.  
-- Buggarna i razor-sidorna gick inte att testa där de låg. Där blev ordningen refactor, rött test och sedan fix. Först flyttade jag logiken till `CrmService` med buggarna kvar (t.ex. `Take(pageSize - 1)` och den tomma `catch`), och `dotnet test` gav samma 13 röda tester före och efter flytten. Sedan skrev jag tre röda tester mot de nya metoderna. Om jag hade flyttat och fixat samtidigt hade det aldrig funnits något rött test som visade buggen. Om jag hade skrivit testet mot en tom metod först hade det varit rött av fel anledning. Kraschen på sidan Anteckningar bekräftade jag också manuellt i appen, eftersom testet bara visar att metoden kastar, inte hur sidan beter sig.
+- Buggarna i razor-sidorna gick inte att testa där de låg. Där blev ordningen refactor, rött test och sedan fix. Först flyttade jag logiken till `CrmService` med buggarna kvar (t.ex. `Take(pageSize - 1)` och den tomma `catch`) och `dotnet test` gav samma 13 röda tester före och efter flytten. Sedan skrev jag tre röda tester mot de nya metoderna. Om jag hade flyttat och fixat samtidigt hade det aldrig funnits något rött test som visade buggen. Om jag hade skrivit testet mot en tom metod först hade det varit rött av fel anledning. Kraschen på sidan Anteckningar bekräftade jag också manuellt i appen, eftersom testet bara visar att metoden kastar, inte hur sidan beter sig.
 
 ## 6. Utökningen
 - Vad lade ni till i steg 4? Vad behövde ni **inte** ändra i den gamla koden? Vad visar det?
 
 ## 7. Designmönstret
-- Vilket mönster valde ni, och vilket problem löste det?
-- Vilka alternativ övervägde ni, och varför valde ni bort dem?
+- Vilket mönster valde ni och vilket problem löste det?
+- Vilka alternativ övervägde ni och varför valde ni bort dem?
 - Hade ni klarat er utan?
 
 ## 8. Anti-patterns
-- Vilka (minst tre) hittade ni, var i koden, och hur löste ni dem?  
+- Vilka (minst tre) hittade ni, var i koden och hur löste ni dem?  
 Hela listan finns i [SMELLS.md](SMELLS.md), med plats, varför det är ett problem, föreslagen åtgärd och status för varje punkt. Efter Markus besked rättar vi bara riktiga buggar (steg 5) medans smells och anti-patterns listas i stället för att fixas, om de inte försvinner av sig själva i steg 3.  
 -- Anti-patterns: Global state (`Store` med statiska listor), Error hiding (tom `catch` i `Customers.razor`), Arrow Code (fyra nästlade `if` i `Save`) och Smart UI (validering och skapande av kunder i sidan i stället för i tjänsten).  
 -- Smells: Mysterious Name (`a`, `sa` i `Stats`), Primitive Obsession (status som lösa strängar), Duplicate Code (id-tilldelningen i `Add` och `AddNote`, dubbel e-postkontroll i `Save`), Dead Code (`OldCalc`), bortkommenterad kod (`Money2`) och Magic Number (sidstorleken 10 och 9).  
@@ -144,14 +154,14 @@ Hela listan finns i [SMELLS.md](SMELLS.md), med plats, varför det är ett probl
 -- Global state är planerad att försvinna med repositoryt i steg 3a. Det räcker inte att lägga ett gränssnitt framför `Store`. Repositoryt måste äga sin egen lista annars är datan fortfarande delad. [Fyll i efter steg 3: vilken commit som tog bort det, eller varför det blev kvar.]
 
 ## 9. Din insats
-- Vad gjorde *du* konkret, och vad gjorde din parkollega? Hur delade ni upp arbetet?
+- Vad gjorde *du* konkret och vad gjorde din parkollega? Hur delade ni upp arbetet?
 - Vad lärde du dig som du inte kunde innan?  
--- Arrange måste vara komplett för den väg man vill testa. När jag skrev karakteriseringstesterna för Update blev mitt test flera gånger rött på fel ställe eftersom jag inte satte Name eller Email, och Customer har "" som standardvärde. Då fastnade anropet på e-post- eller namnkontrollen och kom aldrig fram till vägen jag ville testa. Felmeddelandet och radnumret i stack trace visade direkt var det stoppade.  
+-- Arrange måste vara komplett för den väg man vill testa. När jag skrev karakteriseringstesterna för Update blev mitt test flera gånger rött på fel ställe eftersom jag inte satte Name eller Email och Customer har "" som standardvärde. Då fastnade anropet på e-post- eller namnkontrollen och kom aldrig fram till vägen jag ville testa. Felmeddelandet och radnumret i stack trace visade direkt var det stoppade.  
 -- Ett grönt test bevisar inte alltid något. I testet för ogiltig e-post hämtade jag först Anna före och efter anropet och jämförde dem men båda variablerna pekade på samma objekt i listan, så jämförelsen kunde aldrig bli röd. Jag ändrade till att jämföra med ett fast värde ("anna@example.test").  
 -- Två asserts i samma test är okej när de kontrollerar samma beteende, t.ex. att Update kastar ett fel och inte hann ändra något. Olika beteenden (som att fyra fält sparas och att Type och Status ignoreras) blev separata tester.  
--- `Select` omvandlar och `Where` filtrerar. Mitt test för dubbla id efter Delete och Add använde `Select(c => c.Id == 2)`, som ger en bool per kund. Count blev därför alltid lika med antalet kunder, och testet var grönt oavsett om buggen fanns. Med `Where` räknas bara kunderna som faktiskt har id 2.  
+-- `Select` omvandlar och `Where` filtrerar. Mitt test för dubbla id efter Delete och Add använde `Select(c => c.Id == 2)`, som ger en bool per kund. Count blev därför alltid lika med antalet kunder och testet var grönt oavsett om buggen fanns. Med `Where` räknas bara kunderna som faktiskt har id 2.  
 -- Fällan med referenser kom tillbaka i Add, eftersom Add ändrar id:t på samma objekt som jag skickade in. Att jämföra det objektet med det som GetById returnerar jämför ett värde med sig självt. Jag ändrade till att jämföra med ett fast värde (3).  
--- I ett karakteriseringstest är det koden som har rätt och inte min gissning. För tom sökning och null gissade jag fel, och det röda testet visade vad koden faktiskt gör.
+-- I ett karakteriseringstest är det koden som har rätt och inte min gissning. För tom sökning och null gissade jag fel och det röda testet visade vad koden faktiskt gör.
 - Vad skulle du göra annorlunda nästa gång?
 
 ## 10. AI-deklaration
@@ -163,7 +173,7 @@ Jag har använt AI-stöd: Claude Code (Anthropic, modellen Claude Opus 5.5) i te
 **Planering (14 december):**
 - Claude läste igenom repot (UPPGIFT.md, GATES.md, README.md, REFLEKTION.md, KODKONTROLL_PROMPT.md och källkoden) och tog fram en arbetsplan med numrerade uppgifter för G och VG.
 - Jag valde själv att planen bara skulle beskriva *var och hur* vi skulle leta. Den pekar inte ut buggar, code smells eller felaktiga tester, eftersom uppgiften kräver att vi hittar dem själva och kan berätta hur.
-- Jag bestämde hur arbetet skulle delas upp mellan Christopher och mig, och att planen skulle ligga som GitHub-issues.
+- Jag bestämde hur arbetet skulle delas upp mellan Christopher och mig och att planen skulle ligga som GitHub-issues.
 
 **Repo och git (14 december), efter mitt godkännande:**
 - Claude döpte om forken till `bjorn-och-christopher-iths-cleancode-assignment1`, slog på Issues, bjöd in Christopher och marcusjobb som collaborators och skapade etiketter och 29 issues (G-1 till G-22, VG-1 till VG-7).
@@ -171,16 +181,17 @@ Jag har använt AI-stöd: Claude Code (Anthropic, modellen Claude Opus 5.5) i te
 - Claude skapade den här reflektionsfilen från mallen och skrev det här utkastet till AI-deklarationen.
 
 **Ny struktur på issues (17 december), efter mitt godkännande:**
-- Jag tyckte att de gamla issuerna var röriga och att numren krockade med stegen i UPPGIFT.md. Jag bad Claude göra om planen så att den följer UPPGIFT.md: Claude skapade issues #30–#40, en per steg och i samma ordning (steg 1, 2a, 2b, 3a–3c, 4–8), och stängde de gamla #1–#29 med en hänvisning till vilken ny issue som ersätter dem.
+- Jag tyckte att de gamla issuerna var röriga och att numren krockade med stegen i UPPGIFT.md. Jag bad Claude göra om planen så att den följer UPPGIFT.md: Claude skapade issues #30–#40, en per steg och i samma ordning (steg 1, 2a, 2b, 3a–3c, 4–8) och stängde de gamla #1–#29 med en hänvisning till vilken ny issue som ersätter dem.
 
 **Kod, tester och reflektion:**
 - Steg 2a, bedömning av befintliga tester (#31): jag bedömde testerna och körde täckningsrapporten själv. Claude granskade mina bedömningar i reflektionen.
-- Steg 2b, karakteriseringstester (#32, 18 december): Claude jämförde Christophers commits med issue #32 och listade vad som var kvar. Sedan höll Claude koll på vad som var nästa steg i arbetet. Jag skrev testerna själv, och Claude granskade dom och körde `dotnet test`.
+- Steg 2b, karakteriseringstester (#32, 18 december): Claude jämförde Christophers commits med issue #32 och listade vad som var kvar. Sedan höll Claude koll på vad som var nästa steg i arbetet. Jag skrev testerna själv och Claude granskade dom och körde `dotnet test`.
 - För Search och Add (#32, 18 december) gav Claude förslag på testfall som InlineData-rader till Search-testerna och skrev förslag på commitmeddelanden. Claude granskade testerna och pekade på fel, t.ex. att `Select` i stället för `Where` gjorde ett test grönt av fel anledning och jag rättade dem.
 - För Delete, GetById och Archive (#32, 19 december) kontrollerade Claude testerna och körde `dotnet test`.
 - LSP-brottet i Archive (19 december): jag hittade det när vi läste Archive inför testerna. På min begäran skrev Claude en kommentar om det på issue #35 och en punkt om det i avsnitt 3 i den här reflektionen.
-- För anteckningarna (AddNote, DeleteNote och GetNotes) samt Stats, ExportCsv och SendWelcomeMail (#32, 19 december) valde jag vilka fall testerna skulle låsa, och Claude formulerade testerna.
-- Razorbuggarna (#37, 19 december): Claude ställde designfrågorna med svarsalternativ, och jag valde: logiken till `CrmService`, refactor före rött test, listan och sidstorleken som parametrar till `GetPage` och en ersättningstext för raderade kunder. För `Save` visste jag inte hur mycket som skulle flyttas, så jag frågade Claude. Jag gick på Claudes förslag att flytta metoden oförändrad och returnera `SaveResult`. Claude skrev refactorn, de tre röda testerna och uppdateringarna i SMELLS.md och issue #37. Jag kontrollerade kraschen på sidan Anteckningar manuellt i appen.
+- För anteckningarna (AddNote, DeleteNote och GetNotes) samt Stats, ExportCsv och SendWelcomeMail (#32, 19 december) valde jag vilka fall testerna skulle låsa och Claude formulerade testerna.
+- Razorbuggarna (#37, 19 december): Claude ställde designfrågorna med svarsalternativ och jag valde: logiken till `CrmService`, refactor före rött test, listan och sidstorleken som parametrar till `GetPage` och en ersättningstext för raderade kunder. För `Save` visste jag inte hur mycket som skulle flyttas, så jag frågade Claude. Jag gick på Claudes förslag att flytta metoden oförändrad och returnera `SaveResult`. Claude skrev refactorn, de tre röda testerna och uppdateringarna i SMELLS.md och issue #37. Jag kontrollerade kraschen på sidan Anteckningar manuellt i appen.
+- De tre buggarna från steg 1 (#37, 19 december): Claude påpekade att tre av mina observationer från steg 1 saknades i listan med buggkandidater. Jag beslutade att de var buggar. Jag definierade vad som är rätt beteende: negativt dealvärde stoppas när kunden sparas, namn och företag krävs och priset avrundas i `Pricing.Calc`. Claude skrev de röda testerna och raderna i issue #37 och jag gjorde commiten (71ec2fa).
 - [Fyll på löpande: har AI använts till att förklara, granska eller generera kod eller tester? Vad ändrade jag själv?]
 
 **Kodkontroll inför inlämning:**
