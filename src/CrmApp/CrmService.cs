@@ -18,7 +18,12 @@ public interface ICrmService
     void SendWelcomeMail(Customer c);
     string Stats();
     string ExportCsv();
+    List<Customer> GetPage(List<Customer> customers, int page, int pageSize);
+    SaveResult SaveNewCustomer(string name, string email, string company, string type, double dealValue);
+    string GetCustomerName(int customerId);
 }
+
+public record SaveResult(bool Success, string Message);
 
 public class CrmService : ICrmService
 {
@@ -115,5 +120,51 @@ public class CrmService : ICrmService
         foreach (var c in _customers.GetAll())
             s += c.Id + ";" + c.Name + ";" + c.Email + "\n";
         return s;
+    }
+
+    public List<Customer> GetPage(List<Customer> customers, int page, int pageSize)
+    {
+        return customers.Skip(page * pageSize).Take(pageSize - 1).ToList();
+    }
+
+    public SaveResult SaveNewCustomer(string name, string email, string company, string type, double dealValue)
+    {
+        if (name != "")
+        {
+            if (email != "")
+            {
+                if (email.Contains("@"))
+                {
+                    if (Helpers.IsValidEmail(email))
+                    {
+                        try
+                        {
+                            Customer tmp;
+                            if (type == "Premium") tmp = new PremiumCustomer();
+                            else tmp = new Customer();
+                            tmp.Name = name;
+                            tmp.Email = email;
+                            tmp.Company = company;
+                            tmp.Type = type;
+                            tmp.Status = "Lead";
+                            tmp.DealValue = dealValue;
+                            Add(tmp);
+                            SendWelcomeMail(tmp);
+                        }
+                        catch { }
+                        return new SaveResult(true, "Sparat!");
+                    }
+                    else { return new SaveResult(false, "Ogiltig e-post"); }
+                }
+                else { return new SaveResult(false, "Ogiltig e-post"); }
+            }
+            else { return new SaveResult(false, "E-post saknas"); }
+        }
+        else { return new SaveResult(false, "Namn saknas"); }
+    }
+
+    public string GetCustomerName(int customerId)
+    {
+        return GetById(customerId).Name;
     }
 }
