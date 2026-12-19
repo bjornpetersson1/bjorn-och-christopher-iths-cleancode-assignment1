@@ -221,11 +221,8 @@ public class CrmServiceCharacterizationTests
     [Fact]
     public void Delete_removes_customer_if_id_exists()
     {
-        var customerOne = _svc.GetById(1);
-
         _svc.Delete(1);
         
-        Assert.DoesNotContain(customerOne, Store.Customers);
         Assert.Equal(new[] { 2 }, Store.Customers.Select(c => c.Id));
     }
 
@@ -247,5 +244,54 @@ public class CrmServiceCharacterizationTests
         _svc.Delete(2);
 
         Assert.Equal(new[] { 1 }, Store.Customers.Select(c => c.Id));
+    }
+
+    [Fact]
+    public void Archive_standard_customer_sets_status_to_arkiverad()
+    {
+        _svc.Archive(1);
+
+        Assert.Equal("Arkiverad", _svc.GetById(1)!.Status);
+        Assert.Equal("Lead", _svc.GetById(2)!.Status);
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt (LSP-brott).
+    [Fact]
+    public void Archive_premium_customer_throws_and_keeps_status()
+    {
+        var excep = Assert.Throws<NotSupportedException>(() => _svc.Archive(2));
+
+        Assert.Equal("Premiumkunder kan inte arkiveras", excep.Message);
+        Assert.Equal("Lead", _svc.GetById(2)!.Status);
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void Archive_with_unknown_id_does_nothing_silently()
+    {
+        var excep = Record.Exception(() => _svc.Archive(99));
+
+        Assert.Null(excep);
+        Assert.Equal("Lead", _svc.GetById(1)!.Status);
+        Assert.Equal("Lead", _svc.GetById(2)!.Status);
+    }
+
+    [Fact]
+    public void GetById_with_unknown_id_returns_null()
+    {
+        var customer = _svc.GetById(99);
+
+        Assert.Null(customer);
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void GetById_with_duplicate_ids_returns_the_first_customer()
+    {
+        Store.Customers.Add(new Customer { Id = 2, Name = "Cecilia Dubblett", Email = "cecilia@example.test" });
+
+        var customer = _svc.GetById(2)!;
+
+        Assert.Equal("Bo Testsson", customer.Name);
     }
 }   

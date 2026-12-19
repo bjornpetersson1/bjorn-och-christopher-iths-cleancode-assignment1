@@ -71,6 +71,8 @@ För **varje** princip ni arbetat med (SRP, OCP, LSP, ISP, DIP):
 - Vad gjorde ni?
 - Vad vann ni, och vad kostade det (mer kod, fler filer, svårare att följa)?
 
+-- LSP, brottet: `PremiumCustomer.Archive()` (Models.cs) kastar NotSupportedException medan `Customer.Archive()` sätter Status till "Arkiverad". `CrmService.Archive` anropar `GetById(id)?.Archive()` utan att veta vilken subtyp det är så en PremiumCustomer kan inte användas överallt där en Customer förväntas. Jag hittade det när jag skrev karakteriseringstester för Archive i steg 2b. [Fyll i i steg 3: vad vi gjorde och vad det kostade.]
+
 ## 4. Avvägningar
 - Var valde ni att **inte** följa en princip fullt ut, eller stannade ni tidigare än ni kunde? Varför?
 - Vart hade det blivit överdesign? Hur kände ni igen gränsen?  
@@ -127,6 +129,8 @@ Jag har använt AI-stöd: Claude Code (Anthropic, modellen Claude Opus 5.5) i te
 - Steg 2a, bedömning av befintliga tester (#31): jag bedömde testerna och körde täckningsrapporten själv. Claude granskade mina bedömningar i reflektionen.
 - Steg 2b, karakteriseringstester (#32, 18 december): Claude jämförde Christophers commits med issue #32 och listade vad som var kvar. Sedan höll Claude koll på vad som var nästa steg i arbetet. Jag skrev testerna själv, och Claude granskade dom och körde `dotnet test`.
 - För Search och Add (#32, 18 december) gav Claude förslag på testfall som InlineData-rader till Search-testerna och skrev förslag på commitmeddelanden. Claude granskade testerna och pekade på fel, t.ex. att `Select` i stället för `Where` gjorde ett test grönt av fel anledning och jag rättade dem.
+- För Delete, GetById och Archive (#32, 19 december) kontrollerade Claude testerna och körde `dotnet test`.
+- LSP-brottet i Archive (19 december): jag hittade det när vi läste Archive inför testerna. På min begäran skrev Claude en kommentar om det på issue #35 och en punkt om det i avsnitt 3 i den här reflektionen.
 - [Fyll på löpande: har AI använts till att förklara, granska eller generera kod eller tester? Vad ändrade jag själv?]
 
 **Kodkontroll inför inlämning:**
