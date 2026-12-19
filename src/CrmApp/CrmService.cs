@@ -54,7 +54,7 @@ public class CrmService : ICrmService
 
     public void Delete(int id)
     {
-        Store.Customers.RemoveAll(c => c.Id == id);
+        _customers.Delete(id);
     }
 
     public void Archive(int id)
@@ -64,7 +64,7 @@ public class CrmService : ICrmService
 
     public List<Customer> Search(string q)
     {
-        return Store.Customers
+        return _customers.GetAll()
             .Where(c => c.Name.Contains(q) || c.Company.ToLower().Contains(q.ToLower()))
             .ToList();
     }
@@ -82,7 +82,7 @@ public class CrmService : ICrmService
         Store.Notes.RemoveAll(n => n.Id == id);
     }
 
-    public double GetTotalValue() => Store.Customers.Sum(c => c.DealValue);
+    public double GetTotalValue() => _customers.GetAll().Sum(c => c.DealValue);
 
     public void SendWelcomeMail(Customer c)
     {
@@ -93,7 +93,7 @@ public class CrmService : ICrmService
     {
         int a = 0, b = 0, d = 0;
         double sa = 0, sb = 0, sd = 0;
-        foreach (var x in Store.Customers)
+        foreach (var x in _customers.GetAll())
         {
             if (x.Status == "Active") { a++; sa += x.DealValue; }
             else if (x.Status == "Lead") { b++; sb += x.DealValue; }
@@ -110,7 +110,7 @@ public class CrmService : ICrmService
     public string ExportCsv()
     {
         var s = "id;namn;epost\n";
-        foreach (var c in Store.Customers)
+        foreach (var c in _customers.GetAll())
             s += c.Id + ";" + c.Name + ";" + c.Email + "\n";
         return s;
     }
