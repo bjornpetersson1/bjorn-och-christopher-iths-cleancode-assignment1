@@ -127,7 +127,12 @@ För **varje** princip ni arbetat med (SRP, OCP, LSP, ISP, DIP):
 - Hade ni klarat er utan?
 
 ## 8. Anti-patterns
-- Vilka (minst tre) hittade ni, var i koden, och hur löste ni dem?
+- Vilka (minst tre) hittade ni, var i koden, och hur löste ni dem?  
+Hela listan finns i [SMELLS.md](SMELLS.md), med plats, varför det är ett problem, föreslagen åtgärd och status för varje punkt. Efter Markus besked rättar vi bara riktiga buggar (steg 5) medans smells och anti-patterns listas i stället för att fixas, om de inte försvinner av sig själva i steg 3.  
+-- Anti-patterns: Global state (`Store` med statiska listor), Error hiding (tom `catch` i `Customers.razor`), Arrow Code (fyra nästlade `if` i `Save`) och Smart UI (validering och skapande av kunder i sidan i stället för i tjänsten).  
+-- Smells: Mysterious Name (`a`, `sa` i `Stats`), Primitive Obsession (status som lösa strängar), Duplicate Code (id-tilldelningen i `Add` och `AddNote`, dubbel e-postkontroll i `Save`), Dead Code (`OldCalc`), bortkommenterad kod (`Money2`) och Magic Number (sidstorleken 10 och 9).  
+-- Det svåraste var att skilja smell från bugg. Frågan jag ställde var: blir resultatet fel för användaren (bugg) eller blir koden bara svår att läsa och ändra (smell)? Ofta var det både och. Den tomma `catch` är ett anti-pattern men den orsakar också en bugg: "Sparat!" visas fast kunden inte sparades. Magic Number-smellen gjorde det möjligt att skriva `Take(9)` på ett ställe och `* 10` på ett annat, så att var tionde kund aldrig visas. I sådana fall listade jag smellen i SMELLS.md och buggen som kandidat i #37.  
+-- Global state är planerad att försvinna med repositoryt i steg 3a. Det räcker inte att lägga ett gränssnitt framför `Store`. Repositoryt måste äga sin egen lista annars är datan fortfarande delad. [Fyll i efter steg 3: vilken commit som tog bort det, eller varför det blev kvar.]
 
 ## 9. Din insats
 - Vad gjorde *du* konkret, och vad gjorde din parkollega? Hur delade ni upp arbetet?
