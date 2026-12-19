@@ -99,6 +99,8 @@ Jag körde en täckningsrapport (`dotnet test --collect:"XPlat Code Coverage"`).
 - Vilken bugg var svårast att se i den gamla koden, och varför? Hjälpte refaktoreringen?
 - Tror du att ni hittade alla? Hur skulle du kunna veta det?
 
+- **`IsValidEmail` godkände allt som innehöll @** (`Helpers.cs`). `anna@`, `@`, `@@` och `anna@localhost` räknades som giltiga. Jag hittade den genom testerna: `Email_without_domain_is_invalid` var rött från start och när jag skrev karakteriseringstester låste jag beteendet i `At_is_always_an_accepted_email`. Jag bestämde regeln först (exakt ett @, text före, en punkt i domänen som varken står först eller sist, inga mellanslag) och skrev den som ett rött test med 11 fall i `IsValidEmailTests` (c083c3c). Fixen (62c6e83) är vanlig strängkod i stället för regex så att varje rad motsvarar en del av regeln. De två karakteriseringstesterna som låste felet tog jag bort i samma commit eftersom det nya testet täcker alla deras fall.
+
 ## 3. SOLID, princip för princip
 För **varje** princip ni arbetat med (SRP, OCP, LSP, ISP, DIP):
 - Vilket brott fanns i koden (visa en konkret plats)?
