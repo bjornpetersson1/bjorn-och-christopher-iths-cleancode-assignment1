@@ -141,4 +141,47 @@ public class CrmServiceBugTests
 
         Assert.Equal("(raderad kund)", result);
     }
+
+    [Fact]
+    public void SaveNewCustomer_rejects_negative_deal_value()
+    {
+        var result = _svc.SaveNewCustomer("Cecilia", "cecilia@example.test", "Cecilia AB", "Standard", -100);
+
+        Assert.False(result.Success);
+        Assert.Equal("Dealvärdet kan inte vara negativt", result.Message);
+        Assert.Equal(2, _svc.GetAll().Count);
+    }
+
+    [Fact]
+    public void Update_rejects_negative_deal_value()
+    {
+        var update = new Customer { Id = 1, Name = "Anna Exempel", Email = "anna@example.test", DealValue = -100 };
+
+        var excep = Assert.Throws<InvalidOperationException>(() => _svc.Update(update));
+
+        Assert.Equal("Dealvärdet kan inte vara negativt", excep.Message);
+        Assert.Equal(100, _svc.GetById(1)!.DealValue);
+    }
+
+    [Fact]
+    public void SaveNewCustomer_rejects_whitespace_name()
+    {
+        var result = _svc.SaveNewCustomer("   ", "cecilia@example.test", "Cecilia AB", "Standard", 0);
+
+        Assert.False(result.Success);
+        Assert.Equal("Namn saknas", result.Message);
+        Assert.Equal(2, _svc.GetAll().Count);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void SaveNewCustomer_rejects_missing_company(string company)
+    {
+        var result = _svc.SaveNewCustomer("Cecilia", "cecilia@example.test", company, "Standard", 0);
+
+        Assert.False(result.Success);
+        Assert.Equal("Företag saknas", result.Message);
+        Assert.Equal(2, _svc.GetAll().Count);
+    }
 }
