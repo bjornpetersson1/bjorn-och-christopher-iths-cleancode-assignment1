@@ -217,4 +217,35 @@ public class CrmServiceCharacterizationTests
         Assert.Equal(name, added.Name);
         Assert.Equal(email, added.Email);
     }
+
+    [Fact]
+    public void Delete_removes_customer_if_id_exists()
+    {
+        var customerOne = _svc.GetById(1);
+
+        _svc.Delete(1);
+        
+        Assert.DoesNotContain(customerOne, Store.Customers);
+        Assert.Equal(new[] { 2 }, Store.Customers.Select(c => c.Id));
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void Delete_with_unknown_id_does_nothing_silently()
+    {
+        _svc.Delete(99);
+
+        Assert.Equal(new[] { 1, 2 }, Store.Customers.Select(c => c.Id));
+    }
+
+    // karakterisering: nuvarande beteende, misstänkt.
+    [Fact]
+    public void Delete_removes_all_customers_sharing_the_same_id()
+    {
+        Store.Customers.Add(new Customer { Id = 2, Name = "Cecilia Dubblett", Email = "cecilia@example.test" });
+
+        _svc.Delete(2);
+
+        Assert.Equal(new[] { 1 }, Store.Customers.Select(c => c.Id));
+    }
 }   
