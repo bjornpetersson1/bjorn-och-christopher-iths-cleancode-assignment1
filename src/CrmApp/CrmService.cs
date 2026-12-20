@@ -58,6 +58,8 @@ public class CrmService : ICrmService
             throw new InvalidOperationException("E-post saknas");
         if (!c.Email.Contains("@") || !Helpers.IsValidEmail(c.Email))
             throw new InvalidOperationException("Ogiltig e-post");
+        if (c.DealValue < 0)
+            throw new InvalidOperationException("Dealvärdet kan inte vara negativt");
     }
 
     public void Update(Customer c)
