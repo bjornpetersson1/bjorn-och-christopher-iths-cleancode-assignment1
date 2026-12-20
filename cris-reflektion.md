@@ -79,20 +79,18 @@ DIP:
 - Testerna visar fortfarande samma tre 3 (röda) fel av 81 tester.
 - 4 nya filer skapades, men för att byta till t.ex en databas räcker det nu med en ny klass i Data/ och en rad i Program.cs.
 
-> **ANTECKNING (från Claude, skriv om med egna ord och ta bort den här rutan):**
->
-> **OCP (#35)**
-> - Brott: `Pricing.Calc` i `Helpers.cs` var en if-kedja på `c.Type` ("Standard", "Premium", "VIP"). En ny typ, t.ex. "Gold", krävde en ny `else if` i en metod som redan fungerade.
-> - Gjort: `ICustomerType` med `CalculatePrice(double price)`, och en klass per typ i `CustomerTypes/`. `Calc` slår upp typen i en `Dictionary` och faller tillbaka på Standard med `TryGetValue` (låst av `Unknown_types_pays_as_standard_types` och `Lowercase_vip_pays_as_standard_type`).
-> - Commits: `3f5b4e7`/`e195dc4` (Standard), `40e5457`/`162a51a` (Premium), `0966b73`/`0a87f09` (VIP), `88777be` (refactor av Calc).
-> - Vinst/kostnad: 4 nya filer. Fortfarande en rad i dictionaryn för en ny typ.
->
-> **LSP (#35)**
-> - Brott: `PremiumCustomer.Archive()` kastade `NotSupportedException`. Kod som fick en `Customer` kunde inte lita på att `Archive()` fungerade. I appen kraschade sidan om man klickade "Arkivera" på Bo Testsson.
-> - Gjort: `CanArchive` på `Customer` (true) och `PremiumCustomer` (false). `Archive()` gör ingenting om `CanArchive` är false, och Premiums override med `throw` togs bort. Knappen döljs i `Customers.razor`.
-> - Medveten beteendeändring: två karakteriseringstester som låste kastet skrevs om (`Archiving_a_premium_customer_does_not_throw`, `Archive_premium_customer_keeps_status_without_throwing`). Affärsregeln finns kvar, bara uttryckt utan undantag.
-> - Commits: `2dd9d86`/`9014574` (CanArchive), `6107547`/`0249a64` (ta bort kastet), `c4b6dcb` (knappen).
-> - Kvar att fundera på (avsnitt 4): kundtyp finns nu på två sätt, både som klassen `PremiumCustomer` och som strängen `Type = "Premium"`.
+OCP:
+
+En if-kedja i Pricing.Calc i Helpers.cs hade c.Type "Standard", "Premium", och "VIP". Skulle jag vilja lägga till ytterliggare en typ hade jag behövs lägga in en till else if i en metod som redan fungerar.
+Skapade därför en ICustomerType med logiken CalculatePrice(double price), och en klass per typ i CustomerTypes. Nu slår Calc upp typen med en Dictionary samt den faller tillbaka på en TryGetValue.
+Detta gav 4 nya filer.
+
+LSP:
+
+PremiumCustomer.Archive() kastade NotSupportedException. Arkivera-knappen kunde krasha appen, tex på "Bo Testsson".
+Löste genom att lägga till CanArchive på Customer med 'true' och på PremiumCustomer 'false'. Arkivera-knappen gör nu ingenting om CanArchive är false.
+
+Behövde sedan ändra två karakteriseringstester: Archiving_a_premium_customer_does_not_throw och Archive_premium_customer_keeps_status_without_throwing
 
 ## 4. Avvägningar
 
@@ -135,7 +133,12 @@ Jag har använt AI-stöd: Claude Code (Anthropic, modellen Claude Opus 5.5) i te
 - Var längesedan jag använde C# så jag ville bli påmind om vad "static" gör.
 - Jag bad Claude att vara min handledare och att den inte skulle ge mig svaren. Jag ställde frågor som "Vad är skillnaden på [Fact] och [Theory] förutom att jag kan skicka in olika värden?". Claude fick mig också att inse nya saker, när jag skrev in testpris-resultat använde jag komma-tecken, Claude frågade varför expected var med komma och inte punkt som double var skrivet som och bad mig att googla på CultureInfo xunit.
 - Bad den också att guidea mig med testnamnen när jag inte riktigt kunde få till dem.
-- Bad Claude att granska min reflektion, den komm med synpunkter så jag får skriva själv.
+- Bad Claude att granska min reflektion, den kom med synpunkter om saker jag glömt nämna, tex exaktare kodrader eller ha bättre förklaringar.
+- Ber ofta Claude att ta ner Björns senaste push, lösa eventuella konflikter och sedan pusha mitt för att spara tid.
+- Frågade Claude varför den skrev med sig som Co-Author i vissa commits. Fick veta att det är standard om man ber den commita. Från och med nu commitar bara jag. Koden i 70a4a7b, a7d6df6, och 844f723 har jag skrivit.
+- Pga tidsbrist: Efter att jag skapat StandardCustomerType och dess Interface bad jag Claude göra liknande på Premium och VIP för att spara tid.
+- Jag bad Claude refaktorisera Pricing.Calc genom att använda Dictionary och TryGetValue.
+- Sa till Claude att lägga till en boolean CanArchive och sedan dölja knappen Arkivera.
 
 **Kodkontroll inför inlämning:**
 
