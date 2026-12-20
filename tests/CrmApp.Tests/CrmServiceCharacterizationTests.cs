@@ -155,6 +155,7 @@ public class CrmServiceCharacterizationTests
     [InlineData("Björn", "utan-snabel-a", "Ogiltig e-post")]
     [InlineData("", "bjorn@example.test", "Namn saknas")]
     [InlineData("", "", "Namn saknas")]
+    [InlineData("Björn", "", "E-post saknas")]
     public void Add_rejects_invalid_name_or_email(string name, string email, string expectedMessage)
     {
         var customerToAdd = new Customer { Name = name, Email = email };
@@ -426,5 +427,58 @@ public class CrmServiceCharacterizationTests
     public void SendWelcomeMail_with_null_customer_unintentionally_throws_NullReferenceException()
     {
         Assert.Throws<NullReferenceException>(() => _svc.SendWelcomeMail(null!));
+    }
+
+    [Fact]
+    public void SaveNewCustomer_saves_lead_and_sends_welcome_mail()
+    {
+        var originalOut = Console.Out;
+        var output = new StringWriter();
+        SaveResult result;
+
+        try
+        {
+            Console.SetOut(output);
+
+            result = _svc.SaveNewCustomer("Cecilia Ny", "cecilia@example.test", "Nytt AB", "Standard", 500);
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+
+        Assert.True(result.Success);
+        Assert.Equal("Sparat!", result.Message);
+        var saved = Store.Customers.Last();
+        Assert.Equal("Cecilia Ny", saved.Name);
+        Assert.Equal("Lead", saved.Status);
+        Assert.Contains("Skickar mejl till cecilia@example.test", output.ToString());
+    }
+
+    [Fact]
+    public void SaveNewCustomer_with_type_Premium_creates_PremiumCustomer()
+    {
+        _svc.SaveNewCustomer("Cecilia Ny", "cecilia@example.test", "Nytt AB", "Premium", 500);
+
+        Assert.IsType<PremiumCustomer>(Store.Customers.Last());
+    }
+
+    [Fact]
+    public void Stats_counts_lost_customers()
+    {
+        Store.Customers[0].Status = "Active";
+        Store.Customers[0].DealValue = 200;
+        Store.Customers[1].Status = "Lost";
+        Store.Customers[1].DealValue = 100;
+
+        var result = _svc.Stats();
+
+        Assert.Equal("Active: 1 st, snitt 200\nLost: 1 st, snitt 100\n", result);
+    }
+
+    [Fact]
+    public void GetCustomerName_for_existing_customer_returns_name()
+    {
+        Assert.Equal("Anna Exempel", _svc.GetCustomerName(1));
     }
 }
