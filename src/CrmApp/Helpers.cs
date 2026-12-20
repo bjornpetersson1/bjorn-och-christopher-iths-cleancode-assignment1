@@ -58,6 +58,12 @@ public static class Pricing
         {
             customerType = DefaultType;
         }
-        return customerType.CalculatePrice(price);
+        return RoundingToOre(customerType.CalculatePrice(price));
+    }
+
+    private static double RoundingToOre(double price)
+    {
+        var decimalPrice = ((decimal)price);
+        return (double)Math.Round(decimalPrice, 2, MidpointRounding.ToEven);
     }
 }

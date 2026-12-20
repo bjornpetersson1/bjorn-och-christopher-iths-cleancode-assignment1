@@ -84,18 +84,6 @@ public class PricingTests
 
         Assert.Equal(0, result);
     }
-
-    //karakterisering: nuvarande beteende = misstänkt
-    [Fact]
-    public void VIP_price_with_decimals_has_rounding_error()
-    {
-        var customer = new Customer { Type = "VIP" };
-
-        var result = Pricing.Calc(customer, 19.99);
-
-        Assert.Equal(20.989499999999996, result);
-    }
-
 }
 
 public class HelpersTests
