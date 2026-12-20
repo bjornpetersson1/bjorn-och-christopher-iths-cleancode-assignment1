@@ -143,38 +143,25 @@ public class CrmService : ICrmService
 
     public SaveResult SaveNewCustomer(string name, string email, string company, string type, double dealValue)
     {
-        if (name != "")
+        Customer customer = type == "Premium" ? new PremiumCustomer() : new Customer();
+        customer.Name = name;
+        customer.Email = email;
+        customer.Company = company;
+        customer.Type = type;
+        customer.Status = "Lead";
+        customer.DealValue = dealValue;
+
+        try
         {
-            if (email != "")
-            {
-                if (email.Contains("@"))
-                {
-                    if (Helpers.IsValidEmail(email))
-                    {
-                        try
-                        {
-                            Customer tmp;
-                            if (type == "Premium") tmp = new PremiumCustomer();
-                            else tmp = new Customer();
-                            tmp.Name = name;
-                            tmp.Email = email;
-                            tmp.Company = company;
-                            tmp.Type = type;
-                            tmp.Status = "Lead";
-                            tmp.DealValue = dealValue;
-                            Add(tmp);
-                            SendWelcomeMail(tmp);
-                        }
-                        catch { }
-                        return new SaveResult(true, "Sparat!");
-                    }
-                    else { return new SaveResult(false, "Ogiltig e-post"); }
-                }
-                else { return new SaveResult(false, "Ogiltig e-post"); }
-            }
-            else { return new SaveResult(false, "E-post saknas"); }
+            Add(customer);
         }
-        else { return new SaveResult(false, "Namn saknas"); }
+        catch (InvalidOperationException ex)
+        {
+            return new SaveResult(false, ex.Message);
+        }
+
+        SendWelcomeMail(customer);
+        return new SaveResult(true, "Sparat!");
     }
 
     public string GetCustomerName(int customerId)

@@ -125,7 +125,7 @@ public class CrmServiceBugTests
     [Fact]
     public void SaveNewCustomer_reports_failure_when_email_already_exists()
     {
-        var result = _svc.SaveNewCustomer("Anna Två", "anna@example.test", "", "Standard", 0);
+        var result = _svc.SaveNewCustomer("Anna Två", "anna@example.test", "Exempel AB", "Standard", 0);
 
         Assert.False(result.Success);
         Assert.Equal("E-post finns redan", result.Message);
