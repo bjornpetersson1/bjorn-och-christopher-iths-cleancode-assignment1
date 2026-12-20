@@ -450,6 +450,7 @@ public class CrmServiceCharacterizationTests
         Assert.True(result.Success);
         Assert.Equal("Sparat!", result.Message);
         var saved = Store.Customers.Last();
+        Assert.IsType<Customer>(saved);
         Assert.Equal("Cecilia Ny", saved.Name);
         Assert.Equal("Lead", saved.Status);
         Assert.Contains("Skickar mejl till cecilia@example.test", output.ToString());
@@ -480,5 +481,34 @@ public class CrmServiceCharacterizationTests
     public void GetCustomerName_for_existing_customer_returns_name()
     {
         Assert.Equal("Anna Exempel", _svc.GetCustomerName(1));
+    }
+    
+    [Fact]
+    public void Stats_average_divides_sum_by_count_for_every_status()
+    {
+        Store.Customers = new List<Customer>
+        {
+            new Customer { Id = 1, Status = "Lead", DealValue = 100 },
+            new Customer { Id = 2, Status = "Lead", DealValue = 300 },
+            new Customer { Id = 3, Status = "Lost", DealValue = 100 },
+            new Customer { Id = 4, Status = "Lost", DealValue = 300 },
+            new Customer { Id = 5, Status = "Arkiverad", DealValue = 100 },
+            new Customer { Id = 6, Status = "Arkiverad", DealValue = 300 },
+        };
+
+        var result = _svc.Stats();
+
+        Assert.Equal("Lead: 2 st, snitt 200\nLost: 2 st, snitt 200\nArkiverad: 2 st, snitt 200\n", result);
+    }
+
+    [Fact]
+    public void ExportCsv_doubles_quote_inside_quoted_field()
+    {
+        Store.Customers[0].Name = "Anna \"Boss\" Exempel";
+
+        var result = _svc.ExportCsv();
+
+        var annaRow = result.Split('\n')[1];
+        Assert.Equal("1;\"Anna \"\"Boss\"\" Exempel\";anna@example.test", annaRow);
     }
 }
