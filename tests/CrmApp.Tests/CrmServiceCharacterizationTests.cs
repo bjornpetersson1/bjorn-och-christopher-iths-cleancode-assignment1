@@ -7,15 +7,19 @@ namespace CrmApp.Tests;
 public class CrmServiceCharacterizationTests
 {
     private readonly CrmService _svc = new CrmService(new CustomerRepository(), new NoteRepository());
+    private readonly List<Customer> _customers;
+    private readonly List<Note> _notes;
 
     public CrmServiceCharacterizationTests()
     {
-        Store.Customers = new List<Customer>
+        _customers = new List<Customer>
         {
             new Customer { Id = 1, Name = "Anna Exempel", Email = "anna@example.test", Company = "Exempel AB", DealValue = 1250.10 },
             new PremiumCustomer { Id = 2, Name = "Bo Testsson", Email = "bo@example.test", Company = "Testbolaget", Type = "Premium", DealValue = 980.20 },
         };
-        Store.Notes = new List<Note>();
+        _notes = new List<Note>();
+        Store.Customers = _customers;
+        Store.Notes = _notes;
         Store.NextCustomerId = 3;
         Store.NextNoteId = 1;
     }
@@ -28,8 +32,8 @@ public class CrmServiceCharacterizationTests
 
         _svc.Update(unkownCustomer);
 
-        var names = Store.Customers.Select(c => c.Name);
-        Assert.Equal(2, Store.Customers.Count);
+        var names = _customers.Select(c => c.Name);
+        Assert.Equal(2, _customers.Count);
         Assert.DoesNotContain(unkownCustomer.Name, names);
     }
 
@@ -135,7 +139,7 @@ public class CrmServiceCharacterizationTests
 
         var excep = Assert.Throws<InvalidOperationException>(() => _svc.Add(customerToAdd));
         Assert.Equal("E-post finns redan", excep.Message);
-        Assert.Equal(2, Store.Customers.Count);
+        Assert.Equal(2, _customers.Count);
     }
 
     [Theory]
@@ -163,7 +167,7 @@ public class CrmServiceCharacterizationTests
         var excep = Assert.Throws<InvalidOperationException>(() => _svc.Add(customerToAdd));
 
         Assert.Equal(expectedMessage, excep.Message);
-        Assert.Equal(2, Store.Customers.Count);
+        Assert.Equal(2, _customers.Count);
     }
 
     [Fact]
@@ -171,7 +175,7 @@ public class CrmServiceCharacterizationTests
     {
         _svc.Delete(1);
 
-        Assert.Equal(new[] { 2 }, Store.Customers.Select(c => c.Id));
+        Assert.Equal(new[] { 2 }, _customers.Select(c => c.Id));
     }
 
     // karakterisering: nuvarande beteende, misstänkt.
@@ -180,18 +184,18 @@ public class CrmServiceCharacterizationTests
     {
         _svc.Delete(99);
 
-        Assert.Equal(new[] { 1, 2 }, Store.Customers.Select(c => c.Id));
+        Assert.Equal(new[] { 1, 2 }, _customers.Select(c => c.Id));
     }
 
     // karakterisering: nuvarande beteende, misstänkt.
     [Fact]
     public void Delete_removes_all_customers_sharing_the_same_id()
     {
-        Store.Customers.Add(new Customer { Id = 2, Name = "Cecilia Dubblett", Email = "cecilia@example.test" });
+        _customers.Add(new Customer { Id = 2, Name = "Cecilia Dubblett", Email = "cecilia@example.test" });
 
         _svc.Delete(2);
 
-        Assert.Equal(new[] { 1 }, Store.Customers.Select(c => c.Id));
+        Assert.Equal(new[] { 1 }, _customers.Select(c => c.Id));
     }
 
     [Fact]
@@ -236,7 +240,7 @@ public class CrmServiceCharacterizationTests
     [Fact]
     public void GetById_with_duplicate_ids_returns_the_first_customer()
     {
-        Store.Customers.Add(new Customer { Id = 2, Name = "Cecilia Dubblett", Email = "cecilia@example.test" });
+        _customers.Add(new Customer { Id = 2, Name = "Cecilia Dubblett", Email = "cecilia@example.test" });
 
         var customer = _svc.GetById(2)!;
 
@@ -252,7 +256,7 @@ public class CrmServiceCharacterizationTests
         _svc.AddNote(first);
         _svc.AddNote(second);
 
-        Assert.Equal(new[] { 1, 2 }, Store.Notes.Select(n => n.Id));
+        Assert.Equal(new[] { 1, 2 }, _notes.Select(n => n.Id));
     }
 
     // karakterisering: nuvarande beteende, misstänkt.
@@ -261,44 +265,44 @@ public class CrmServiceCharacterizationTests
     {
         _svc.AddNote(new Note { CustomerId = 99, Text = "Till ingen" });
 
-        var note = Assert.Single(Store.Notes);
+        var note = Assert.Single(_notes);
         Assert.Equal(99, note.CustomerId);
     }
 
     [Fact]
     public void DeleteNote_removes_only_the_note_with_given_id()
     {
-        Store.Notes.Add(new Note { Id = 1, CustomerId = 1, Text = "Ett" });
-        Store.Notes.Add(new Note { Id = 2, CustomerId = 2, Text = "Två" });
+        _notes.Add(new Note { Id = 1, CustomerId = 1, Text = "Ett" });
+        _notes.Add(new Note { Id = 2, CustomerId = 2, Text = "Två" });
 
         _svc.DeleteNote(1);
 
-        Assert.Equal(new[] { 2 }, Store.Notes.Select(n => n.Id));
+        Assert.Equal(new[] { 2 }, _notes.Select(n => n.Id));
     }
 
     // karakterisering: nuvarande beteende, misstänkt.
     [Fact]
     public void DeleteNote_with_unknown_id_does_nothing_silently()
     {
-        Store.Notes.Add(new Note { Id = 1, CustomerId = 1, Text = "Ett" });
+        _notes.Add(new Note { Id = 1, CustomerId = 1, Text = "Ett" });
 
         var exception = Record.Exception(() => _svc.DeleteNote(99));
 
         Assert.Null(exception);
-        Assert.Equal(new[] { 1 }, Store.Notes.Select(n => n.Id));
+        Assert.Equal(new[] { 1 }, _notes.Select(n => n.Id));
     }
 
     // karakterisering: nuvarande beteende, misstänkt.
     [Fact]
     public void DeleteNote_removes_all_notes_sharing_the_same_id()
     {
-        Store.Notes.Add(new Note { Id = 1, CustomerId = 1, Text = "Ett" });
-        Store.Notes.Add(new Note { Id = 2, CustomerId = 1, Text = "Två" });
-        Store.Notes.Add(new Note { Id = 2, CustomerId = 2, Text = "Också två" });
+        _notes.Add(new Note { Id = 1, CustomerId = 1, Text = "Ett" });
+        _notes.Add(new Note { Id = 2, CustomerId = 1, Text = "Två" });
+        _notes.Add(new Note { Id = 2, CustomerId = 2, Text = "Också två" });
 
         _svc.DeleteNote(2);
 
-        Assert.Equal(new[] { 1 }, Store.Notes.Select(n => n.Id));
+        Assert.Equal(new[] { 1 }, _notes.Select(n => n.Id));
     }
 
     // karakterisering: nuvarande beteende, misstänkt.
@@ -309,17 +313,17 @@ public class CrmServiceCharacterizationTests
 
         notes.Add(new Note { Id = 7, CustomerId = 1, Text = "Bakvägen" });
 
-        var stored = Assert.Single(Store.Notes);
+        var stored = Assert.Single(_notes);
         Assert.Equal("Bakvägen", stored.Text);
     }
 
     [Fact]
     public void Stats_gives_count_and_average_per_status()
     {
-        Store.Customers[0].Status = "Active";
-        Store.Customers[0].DealValue = 100;
-        Store.Customers[1].Status = "Lead";
-        Store.Customers[1].DealValue = 200;
+        _customers[0].Status = "Active";
+        _customers[0].DealValue = 100;
+        _customers[1].Status = "Lead";
+        _customers[1].DealValue = 200;
 
         var result = _svc.Stats();
 
@@ -329,7 +333,7 @@ public class CrmServiceCharacterizationTests
     [Fact]
     public void Stats_with_no_customers_returns_empty_string()
     {
-        Store.Customers.Clear();
+        _customers.Clear();
 
         var result = _svc.Stats();
 
@@ -342,10 +346,10 @@ public class CrmServiceCharacterizationTests
     [InlineData("en-US", "Active: 2 st, snitt 12.5\n")]
     public void Stats_average_is_formatted_with_current_culture(string culture, string expected)
     {
-        Store.Customers[0].Status = "Active";
-        Store.Customers[0].DealValue = 10;
-        Store.Customers[1].Status = "Active";
-        Store.Customers[1].DealValue = 15;
+        _customers[0].Status = "Active";
+        _customers[0].DealValue = 10;
+        _customers[1].Status = "Active";
+        _customers[1].DealValue = 15;
         var originalCulture = System.Globalization.CultureInfo.CurrentCulture;
 
         try
@@ -373,7 +377,7 @@ public class CrmServiceCharacterizationTests
     [Fact]
     public void ExportCsv_with_no_customers_returns_only_header()
     {
-        Store.Customers.Clear();
+        _customers.Clear();
 
         var result = _svc.ExportCsv();
 
@@ -390,7 +394,7 @@ public class CrmServiceCharacterizationTests
         {
             Console.SetOut(output);
 
-            _svc.SendWelcomeMail(Store.Customers[0]);
+            _svc.SendWelcomeMail(_customers[0]);
         }
         finally
         {
@@ -449,7 +453,7 @@ public class CrmServiceCharacterizationTests
 
         Assert.True(result.Success);
         Assert.Equal("Sparat!", result.Message);
-        var saved = Store.Customers.Last();
+        var saved = _customers.Last();
         Assert.IsType<Customer>(saved);
         Assert.Equal("Cecilia Ny", saved.Name);
         Assert.Equal("Lead", saved.Status);
@@ -461,16 +465,16 @@ public class CrmServiceCharacterizationTests
     {
         _svc.SaveNewCustomer("Cecilia Ny", "cecilia@example.test", "Nytt AB", "Premium", 500);
 
-        Assert.IsType<PremiumCustomer>(Store.Customers.Last());
+        Assert.IsType<PremiumCustomer>(_customers.Last());
     }
 
     [Fact]
     public void Stats_counts_lost_customers()
     {
-        Store.Customers[0].Status = "Active";
-        Store.Customers[0].DealValue = 200;
-        Store.Customers[1].Status = "Lost";
-        Store.Customers[1].DealValue = 100;
+        _customers[0].Status = "Active";
+        _customers[0].DealValue = 200;
+        _customers[1].Status = "Lost";
+        _customers[1].DealValue = 100;
 
         var result = _svc.Stats();
 
@@ -486,7 +490,8 @@ public class CrmServiceCharacterizationTests
     [Fact]
     public void Stats_average_divides_sum_by_count_for_every_status()
     {
-        Store.Customers = new List<Customer>
+        _customers.Clear();
+        _customers.AddRange(new List<Customer>
         {
             new Customer { Id = 1, Status = "Lead", DealValue = 100 },
             new Customer { Id = 2, Status = "Lead", DealValue = 300 },
@@ -494,7 +499,7 @@ public class CrmServiceCharacterizationTests
             new Customer { Id = 4, Status = "Lost", DealValue = 300 },
             new Customer { Id = 5, Status = "Arkiverad", DealValue = 100 },
             new Customer { Id = 6, Status = "Arkiverad", DealValue = 300 },
-        };
+        });
 
         var result = _svc.Stats();
 
@@ -504,7 +509,7 @@ public class CrmServiceCharacterizationTests
     [Fact]
     public void ExportCsv_doubles_quote_inside_quoted_field()
     {
-        Store.Customers[0].Name = "Anna \"Boss\" Exempel";
+        _customers[0].Name = "Anna \"Boss\" Exempel";
 
         var result = _svc.ExportCsv();
 

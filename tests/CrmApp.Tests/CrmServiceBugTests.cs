@@ -6,15 +6,19 @@ namespace CrmApp.Tests;
 public class CrmServiceBugTests
 {
     private readonly CrmService _svc = new CrmService(new CustomerRepository(), new NoteRepository());
+    private readonly List<Customer> _customers;
+    private readonly List<Note> _notes;
 
     public CrmServiceBugTests()
     {
-        Store.Customers = new List<Customer>
+        _customers = new List<Customer>
         {
             new Customer { Id = 1, Name = "Anna Exempel", Email = "anna@example.test", Company = "Exempel AB", DealValue = 100 },
             new PremiumCustomer { Id = 2, Name = "Bo Testsson", Email = "bo@example.test", Company = "Testbolaget", Type = "Premium", DealValue = 200 },
         };
-        Store.Notes = new List<Note>();
+        _notes = new List<Note>();
+        Store.Customers = _customers;
+        Store.Notes = _notes;
         Store.NextCustomerId = 3;
         Store.NextNoteId = 1;
     }
