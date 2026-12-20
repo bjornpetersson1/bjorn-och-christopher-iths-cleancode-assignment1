@@ -134,8 +134,15 @@ public class CrmService : ICrmService
     {
         var s = "id;namn;epost\n";
         foreach (var c in _customers.GetAll())
-            s += c.Id + ";" + c.Name + ";" + c.Email + "\n";
+            s += c.Id + ";" + CsvField(c.Name) + ";" + CsvField(c.Email) + "\n";
         return s;
+    }
+
+    private static string CsvField(string value)
+    {
+        if (value.Contains(';') || value.Contains('"') || value.Contains('\n'))
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
+        return value;
     }
 
     public List<Customer> GetPage(List<Customer> customers, int page, int pageSize)

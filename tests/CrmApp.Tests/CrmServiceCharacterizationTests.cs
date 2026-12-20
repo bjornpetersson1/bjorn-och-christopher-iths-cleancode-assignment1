@@ -369,19 +369,6 @@ public class CrmServiceCharacterizationTests
         Assert.Equal("id;namn;epost\n1;Anna Exempel;anna@example.test\n2;Bo Testsson;bo@example.test\n", result);
     }
 
-    // karakterisering: nuvarande beteende, misstänkt.
-    [Fact]
-    public void ExportCsv_does_not_escape_semicolon_in_name()
-    {
-        Store.Customers[0].Name = "Anna; VD";
-
-        var result = _svc.ExportCsv();
-
-        var annaRow = result.Split('\n')[1];
-        Assert.Equal("1;Anna; VD;anna@example.test", annaRow);
-        Assert.Equal(4, annaRow.Split(';').Length);
-    }
-
     [Fact]
     public void ExportCsv_with_no_customers_returns_only_header()
     {
