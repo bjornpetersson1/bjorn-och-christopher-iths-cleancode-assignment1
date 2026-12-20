@@ -22,4 +22,14 @@ public class CustomerTypeTests
 
         Assert.Equal(112.5, result);
     }
+
+    [Fact]
+    public void Vip_customer_pays_105_for_a_price_of_100()
+    {
+        var customerType = new VipCustomerType();
+
+        var result = customerType.CalculatePrice(100);
+
+        Assert.Equal(105, result);
+    }
 }
