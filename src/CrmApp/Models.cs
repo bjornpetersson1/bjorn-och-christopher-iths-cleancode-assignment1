@@ -12,8 +12,9 @@ public class Customer
 
     public virtual bool CanArchive => true;
 
-    public virtual void Archive()
+    public void Archive()
     {
+        if (!CanArchive) return;
         Status = "Arkiverad";
     }
 }
@@ -21,11 +22,6 @@ public class Customer
 public class PremiumCustomer : Customer
 {
     public override bool CanArchive => false;
-
-    public override void Archive()
-    {
-        throw new NotSupportedException("Premiumkunder kan inte arkiveras");
-    }
 }
 
 public class Note
