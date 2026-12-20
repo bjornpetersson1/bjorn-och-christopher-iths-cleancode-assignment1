@@ -107,6 +107,8 @@ Jag körde en täckningsrapport (`dotnet test --collect:"XPlat Code Coverage"`).
 -- `Pricing.Calc` avrundar inte till hela ören, så VIP med 19,99 ger 20,989499999999996.  
 Det visar att ingen enskild källa räckte. Karakteriseringstesterna låser bara det jag tänkte på att testa och anteckningarna från appen glömdes bort när arbetet flyttade in i koden.
 
+- **`Search` hittade inte namn med andra stora eller små bokstäver** (`CrmService.Search`). "anna" gav ingen träff på "Anna Exempel" men sökning på företag fungerade oavsett bokstäver. Jag hittade den genom testerna: `Search_finds_customer_by_name_in_any_case` var rött från start och i steg 2 låste jag beteendet i karakteriseringstestet `Search_is_case_sensitive_for_name`. Det röda buggtestet `Search_finds_name_regardless_of_case` skrevs i bcf8ce0. Det förvirrande med metoden var att company gjorde `ToLower()` på samma rad men inte på customer så kunde lätt missats. Fixen (b795eaf) jämför namnet på samma sätt. `ToLower()` på `q` gjorde att `Search(null)` kastade `NullReferenceException` i stället för `ArgumentNullException` som ett annat karakteriseringstest låste, så jag lade till `ArgumentNullException.ThrowIfNull(q)` för att inte ändra mer än buggen. Karakteriseringstestet som låste buggen tog jag bort i samma commit eftersom buggtestet täcker samma fall.
+
 ## 3. SOLID, princip för princip
 För **varje** princip ni arbetat med (SRP, OCP, LSP, ISP, DIP):
 - Vilket brott fanns i koden (visa en konkret plats)?
