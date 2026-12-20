@@ -44,7 +44,7 @@ public class CrmService : ICrmService
     {
         Validate(c);
 
-        if (_customers.GetAll().Any(x => x.Email == c.Email))
+        if (_customers.GetAll().Any(x => x.Email.ToLower() == c.Email.ToLower()))
             throw new InvalidOperationException("E-post finns redan");
 
         _customers.Add(c);

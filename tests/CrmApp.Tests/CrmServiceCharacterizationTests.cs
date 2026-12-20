@@ -176,18 +176,6 @@ public class CrmServiceCharacterizationTests
         Assert.Equal(2, customersWithIdTwo.Count);
     }
 
-    // karakterisering: nuvarande beteende, misstänkt.
-    [Fact]
-    public void Add_duplicate_email_check_is_case_sensitive()
-    {
-        var customerToAdd = new Customer { Name = "Björn", Email = "ANNA@example.test" };
-
-        _svc.Add(customerToAdd);
-
-        Assert.Equal(3, Store.Customers.Count);
-        Assert.Equal("ANNA@example.test", _svc.GetById(3)!.Email);
-    }
-
     [Theory]
     [InlineData("Björn", "utan-snabel-a", "Ogiltig e-post")]
     [InlineData("", "bjorn@example.test", "Namn saknas")]
