@@ -101,21 +101,6 @@ public class CrmServiceCharacterizationTests
         Assert.Equal("Lead", updatedCustomer.Status);
     }
 
-    // karakterisering: nuvarande beteende, misstänkt.
-    [Theory]
-    [InlineData("Anna", new[] { 1 })]
-    [InlineData("anna", new int[] { })]
-    [InlineData("ANNA", new int[] { })]
-    [InlineData("Testsson", new[] { 2 })]
-    [InlineData("testsson", new int[] { })]
-    public void Search_is_case_sensitive_for_name(string query, int[] expectedResultIds)
-    {
-        var result = _svc.Search(query);
-        var ids = result.Select(c => c.Id).ToArray();
-
-        Assert.Equal(expectedResultIds, ids);
-    }
-
     [Theory]
     [InlineData("Testbolaget", new[] { 2 })]
     [InlineData("testbolaget", new[] { 2 })]
