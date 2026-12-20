@@ -143,6 +143,8 @@ public class CrmService : ICrmService
 
     public SaveResult SaveNewCustomer(string name, string email, string company, string type, double dealValue)
     {
+        if (string.IsNullOrWhiteSpace(company))
+            return new SaveResult(false, "Företag saknas");
         Customer customer = type == "Premium" ? new PremiumCustomer() : new Customer();
         customer.Name = name;
         customer.Email = email;
