@@ -254,13 +254,13 @@ public class CrmServiceCharacterizationTests
         Assert.Equal("Lead", _svc.GetById(2)!.Status);
     }
 
-    // karakterisering: nuvarande beteende, misstänkt (LSP-brott).
+    // Ändrat i #35: kastet bröt mot LSP. Premium arkiveras inte, men utan undantag.
     [Fact]
-    public void Archive_premium_customer_throws_and_keeps_status()
+    public void Archive_premium_customer_keeps_status_without_throwing()
     {
-        var excep = Assert.Throws<NotSupportedException>(() => _svc.Archive(2));
+        var excep = Record.Exception(() => _svc.Archive(2));
 
-        Assert.Equal("Premiumkunder kan inte arkiveras", excep.Message);
+        Assert.Null(excep);
         Assert.Equal("Lead", _svc.GetById(2)!.Status);
     }
 

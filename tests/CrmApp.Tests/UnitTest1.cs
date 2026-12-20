@@ -222,11 +222,12 @@ public class CrmServiceTests
     }
 
     [Fact]
-    public void Archiving_a_premium_customer_is_not_supported()
+    public void Archiving_a_premium_customer_does_not_throw()
     {
-        //Testar inte motsatsen
-        //Bo är PremiumCustomer och Type premium, vilken testas?
-        Assert.Throws<NotSupportedException>(() => _svc.Archive(2));
+        //Ändrat i #35: kastet bröt mot LSP, nu frågar man CanArchive i stället
+        var excep = Record.Exception(() => _svc.Archive(2));
+
+        Assert.Null(excep);
     }
 
     [Fact]
