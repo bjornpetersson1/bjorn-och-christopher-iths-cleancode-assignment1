@@ -168,6 +168,6 @@ public class CrmService : ICrmService
 
     public string GetCustomerName(int customerId)
     {
-        return GetById(customerId).Name;
+        return GetById(customerId)?.Name ?? "(raderad kund)";
     }
 }
