@@ -53,6 +53,9 @@ Några saker som är fel:
 ## 2. Buggarna
 
 - Lista de buggar ni hittade. För varje: vad var det, hur hittade ni den (test, läsning, klickande) och hur rättade ni den?
+
+1. Notes.Razor visar Customer.Name men om namn eller kund saknas krashar sidan. Behöver lägga till ett "?" innan ".name".
+
 - Vilken bugg var svårast att se i den gamla koden, och varför? Hjälpte refaktoreringen?
 - Tror du att ni hittade alla? Hur skulle du kunna veta det?
 
@@ -63,6 +66,18 @@ För **varje** princip ni arbetat med (SRP, OCP, LSP, ISP, DIP):
 - Vilket brott fanns i koden (visa en konkret plats)?
 - Vad gjorde ni?
 - Vad vann ni, och vad kostade det (mer kod, fler filer, svårare att följa)?
+
+SRP: CrmService blandade logik och lagring. CrmService fick behålla logiken (dubblerad email, ogiltig epost, tomt namn) medan repositories fick ta hand om lagringen (Id-tilldelning, listhantering (Add, Delete, GetAll, GetById)).
+
+DIP:
+
+- CrmService använde Store.Customers och Store.Notes på 14 ställen. Notes.razor använde Store.Customers på rad 14.
+- Sidorna skapade new CrmService().
+- Skapade istället ICustomerRepository + CustomerRepository, INoteRepository + NoteRepository i Data/. Nu får CrmService repositories genom konstruktorn.
+- AddScoped finns i Program.cs, sidorna använder @inject ICrmService.
+- Nu känner bara Data/ till Store
+- Testerna visar fortfarande samma tre 3 (röda) fel av 81 tester.
+- 4 nya filer skapades, men för att byta till t.ex en databas räcker det nu med en ny klass i Data/ och en rad i Program.cs.
 
 ## 4. Avvägningar
 
