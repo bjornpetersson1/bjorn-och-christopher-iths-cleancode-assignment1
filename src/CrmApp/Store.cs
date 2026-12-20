@@ -24,4 +24,8 @@ public static class Store
         new Note { Id = 3, CustomerId = 8, Text = "Boka möte", Due = DateTime.Today.AddDays(3) },
         new Note { Id = 4, CustomerId = 2, Text = "Följ upp faktura", Due = DateTime.Today.AddDays(1) },
     };
+
+    public static int NextCustomerId = Customers.Max(c => c.Id) + 1;
+
+    public static int NextNoteId = Notes.Max(n => n.Id) + 1;
 }

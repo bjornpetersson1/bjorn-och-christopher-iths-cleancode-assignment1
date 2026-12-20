@@ -158,6 +158,8 @@ public class CrmServiceTests
             new PremiumCustomer { Id = 2, Name = "Bo Testsson", Email = "bo@example.test", Company = "Testbolaget", Type = "Premium", DealValue = 980.20 },
         };
         Store.Notes = new List<Note>();
+        Store.NextCustomerId = 3;
+        Store.NextNoteId = 1;
     }
 //Christopher
 //Dåligt: Kontrollerar bara om svaret är en single, inte om single stämmer.
@@ -179,25 +181,10 @@ public class CrmServiceTests
 
         Assert.Single(result);
     }
-//Christopher
-// Dåligt: Cecilia är ID 3 om varje ny Customer är count + 1 så David får också ID 3.
-// Namnet på testet beskriver resultatet och inte regeln.
-    [Fact]
-    public void Add_after_delete_gives_the_new_customer_id_3()
-    {
-        _svc.Add(new Customer { Name = "Cecilia", Email = "cecilia@example.test" });
-        _svc.Delete(2);
-
-        var newCustomer = new Customer { Name = "David", Email = "david@example.test" };
-        _svc.Add(newCustomer);
-
-        Assert.Equal(3, newCustomer.Id);
-    }
 
     [Fact]
     public void Add_gives_every_customer_a_unique_id()
     {
-        //Krockar med Add_after_delete_gives_the_new_customer_id_3() testet.
         //Om Add inte fungerar så går testet genom eftersom ett id alltid är unikt.
         //Namnet på testet kan vara tydligare, tex "Add_After_Delete_Does_Not_Reuse_Existing_Id"
         _svc.Delete(1);

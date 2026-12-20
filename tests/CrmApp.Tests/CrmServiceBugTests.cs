@@ -15,6 +15,8 @@ public class CrmServiceBugTests
             new PremiumCustomer { Id = 2, Name = "Bo Testsson", Email = "bo@example.test", Company = "Testbolaget", Type = "Premium", DealValue = 200 },
         };
         Store.Notes = new List<Note>();
+        Store.NextCustomerId = 3;
+        Store.NextNoteId = 1;
     }
 
     [Theory]

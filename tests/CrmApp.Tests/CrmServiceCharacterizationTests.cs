@@ -16,6 +16,8 @@ public class CrmServiceCharacterizationTests
             new PremiumCustomer { Id = 2, Name = "Bo Testsson", Email = "bo@example.test", Company = "Testbolaget", Type = "Premium", DealValue = 980.20 },
         };
         Store.Notes = new List<Note>();
+        Store.NextCustomerId = 3;
+        Store.NextNoteId = 1;
     }
 
     // karakterisering: nuvarande beteende, misstänkt.
@@ -163,19 +165,6 @@ public class CrmServiceCharacterizationTests
         Assert.Equal(3, customerToAdd.Id);
     }
 
-    // karakterisering: nuvarande beteende, misstänkt.
-    [Fact]
-    public void Add_customer_after_deleting_not_the_customer_with_the_highest_id_causes_several_customers_with_same_id()
-    {
-        var customerToAdd = new Customer {Id = 0, Name = "Björn", Email = "bjorn@example.test"};
-
-        _svc.Delete(1);
-        _svc.Add(customerToAdd);
-
-        var customersWithIdTwo = Store.Customers.Where(c => c.Id == 2).ToList();
-        Assert.Equal(2, customersWithIdTwo.Count);
-    }
-
     [Theory]
     [InlineData("Björn", "utan-snabel-a", "Ogiltig e-post")]
     [InlineData("", "bjorn@example.test", "Namn saknas")]
@@ -277,19 +266,6 @@ public class CrmServiceCharacterizationTests
         _svc.AddNote(second);
 
         Assert.Equal(new[] { 1, 2 }, Store.Notes.Select(n => n.Id));
-    }
-
-    // karakterisering: nuvarande beteende, misstänkt.
-    [Fact]
-    public void AddNote_after_DeleteNote_gives_duplicate_ids()
-    {
-        _svc.AddNote(new Note { CustomerId = 1, Text = "Första" });
-        _svc.AddNote(new Note { CustomerId = 2, Text = "Andra" });
-        _svc.DeleteNote(1);
-
-        _svc.AddNote(new Note { CustomerId = 1, Text = "Tredje" });
-
-        Assert.Equal(new[] { 2, 2 }, Store.Notes.Select(n => n.Id));
     }
 
     // karakterisering: nuvarande beteende, misstänkt.

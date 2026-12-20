@@ -7,7 +7,7 @@ public class CustomerRepository : ICustomerRepository
     public Customer? GetById(int id) => Store.Customers.FirstOrDefault(c => c.Id == id);
     public void Add(Customer c)
     {
-        c.Id = Store.Customers.Count + 1;
+        c.Id = Store.NextCustomerId++;
         Store.Customers.Add(c);
     }
     public void Update(Customer c)
