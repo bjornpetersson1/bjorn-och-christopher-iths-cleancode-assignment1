@@ -33,7 +33,10 @@
             <td>@c.DealValue</td>
             <td>@Pricing.Calc(c, c.DealValue)</td>
             <td>
-                <button @onclick="() => Archive(c.Id)">Arkivera</button>
+                @if (c.CanArchive)
+                {
+                    <button @onclick="() => Archive(c.Id)">Arkivera</button>
+                }
                 <button @onclick="() => Remove(c.Id)">Radera</button>
             </td>
         </tr>

@@ -79,6 +79,21 @@ DIP:
 - Testerna visar fortfarande samma tre 3 (röda) fel av 81 tester.
 - 4 nya filer skapades, men för att byta till t.ex en databas räcker det nu med en ny klass i Data/ och en rad i Program.cs.
 
+> **ANTECKNING (från Claude, skriv om med egna ord och ta bort den här rutan):**
+>
+> **OCP (#35)**
+> - Brott: `Pricing.Calc` i `Helpers.cs` var en if-kedja på `c.Type` ("Standard", "Premium", "VIP"). En ny typ, t.ex. "Gold", krävde en ny `else if` i en metod som redan fungerade.
+> - Gjort: `ICustomerType` med `CalculatePrice(double price)`, och en klass per typ i `CustomerTypes/`. `Calc` slår upp typen i en `Dictionary` och faller tillbaka på Standard med `TryGetValue` (låst av `Unknown_types_pays_as_standard_types` och `Lowercase_vip_pays_as_standard_type`).
+> - Commits: `3f5b4e7`/`e195dc4` (Standard), `40e5457`/`162a51a` (Premium), `0966b73`/`0a87f09` (VIP), `88777be` (refactor av Calc).
+> - Vinst/kostnad: 4 nya filer. Fortfarande en rad i dictionaryn för en ny typ.
+>
+> **LSP (#35)**
+> - Brott: `PremiumCustomer.Archive()` kastade `NotSupportedException`. Kod som fick en `Customer` kunde inte lita på att `Archive()` fungerade. I appen kraschade sidan om man klickade "Arkivera" på Bo Testsson.
+> - Gjort: `CanArchive` på `Customer` (true) och `PremiumCustomer` (false). `Archive()` gör ingenting om `CanArchive` är false, och Premiums override med `throw` togs bort. Knappen döljs i `Customers.razor`.
+> - Medveten beteendeändring: två karakteriseringstester som låste kastet skrevs om (`Archiving_a_premium_customer_does_not_throw`, `Archive_premium_customer_keeps_status_without_throwing`). Affärsregeln finns kvar, bara uttryckt utan undantag.
+> - Commits: `2dd9d86`/`9014574` (CanArchive), `6107547`/`0249a64` (ta bort kastet), `c4b6dcb` (knappen).
+> - Kvar att fundera på (avsnitt 4): kundtyp finns nu på två sätt, både som klassen `PremiumCustomer` och som strängen `Type = "Premium"`.
+
 ## 4. Avvägningar
 
 - Var valde ni att **inte** följa en princip fullt ut, eller stannade ni tidigare än ni kunde? Varför?

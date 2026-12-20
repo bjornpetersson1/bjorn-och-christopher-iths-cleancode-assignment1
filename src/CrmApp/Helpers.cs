@@ -43,25 +43,21 @@ public static class Helpers
 
 public static class Pricing
 {
+    private static readonly ICustomerType DefaultType = new StandardCustomerType();
+
+    private static readonly Dictionary<string, ICustomerType> Types = new()
+    {
+        ["Standard"] = DefaultType,
+        ["Premium"] = new PremiumCustomerType(),
+        ["VIP"] = new VipCustomerType(),
+    };
+
     public static double Calc(Customer c, double price)
     {
-        double result;
-        if (c.Type == "Standard")
+        if (!Types.TryGetValue(c.Type, out var customerType))
         {
-            result = price * 1.25;
+            customerType = DefaultType;
         }
-        else if (c.Type == "Premium")
-        {
-            result = (price - price * 0.1) * 1.25;
-        }
-        else if (c.Type == "VIP")
-        {
-            result = price * 1.25 - price * 0.2;
-        }
-        else
-        {
-            result = price * 1.25;
-        }
-        return result;
+        return customerType.CalculatePrice(price);
     }
 }
