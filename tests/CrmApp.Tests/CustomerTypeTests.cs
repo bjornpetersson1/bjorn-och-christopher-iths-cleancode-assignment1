@@ -32,4 +32,20 @@ public class CustomerTypeTests
 
         Assert.Equal(105, result);
     }
+
+    [Fact]
+    public void Standard_customer_can_be_archived()
+    {
+        var customer = new Customer();
+
+        Assert.True(customer.CanArchive);
+    }
+
+    [Fact]
+    public void Premium_customer_cannot_be_archived()
+    {
+        Customer customer = new PremiumCustomer();
+
+        Assert.False(customer.CanArchive);
+    }
 }
