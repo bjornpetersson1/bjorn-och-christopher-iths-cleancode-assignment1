@@ -3,10 +3,10 @@ using CrmApp.Data;
 
 namespace CrmApp.Tests;
 
-[Collection("Store")]
+[Collection("Console")]
 public class CrmServiceCharacterizationTests
 {
-    private readonly CrmService _svc = new CrmService(new CustomerRepository(), new NoteRepository());
+    private readonly CrmService _svc;
     private readonly List<Customer> _customers;
     private readonly List<Note> _notes;
 
@@ -18,10 +18,7 @@ public class CrmServiceCharacterizationTests
             new PremiumCustomer { Id = 2, Name = "Bo Testsson", Email = "bo@example.test", Company = "Testbolaget", Type = "Premium", DealValue = 980.20 },
         };
         _notes = new List<Note>();
-        Store.Customers = _customers;
-        Store.Notes = _notes;
-        Store.NextCustomerId = 3;
-        Store.NextNoteId = 1;
+        _svc = new CrmService(new CustomerRepository(_customers), new NoteRepository(_notes));
     }
 
     // karakterisering: nuvarande beteende, misstänkt.

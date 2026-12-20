@@ -2,7 +2,6 @@ using CrmApp.Data;
 
 namespace CrmApp.Tests;
 
-[Collection("Store")]
 public class RepositoryTests
 {
     [Fact]

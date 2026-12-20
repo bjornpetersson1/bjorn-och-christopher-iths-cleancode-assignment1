@@ -2,13 +2,24 @@ namespace CrmApp.Data;
 
 public class CustomerRepository : ICustomerRepository
 {
-    public List<Customer> GetAll() => Store.Customers;
+    private readonly List<Customer> _customers;
+    private int _nextId;
 
-    public Customer? GetById(int id) => Store.Customers.FirstOrDefault(c => c.Id == id);
+    public CustomerRepository() : this(SeedData.Customers()) { }
+
+    public CustomerRepository(List<Customer> customers)
+    {
+        _customers = customers;
+        _nextId = customers.Count == 0 ? 1 : customers.Max(c => c.Id) + 1;
+    }
+
+    public List<Customer> GetAll() => _customers;
+
+    public Customer? GetById(int id) => _customers.FirstOrDefault(c => c.Id == id);
     public void Add(Customer c)
     {
-        c.Id = Store.NextCustomerId++;
-        Store.Customers.Add(c);
+        c.Id = _nextId++;
+        _customers.Add(c);
     }
     public void Update(Customer c)
     {
@@ -21,5 +32,5 @@ public class CustomerRepository : ICustomerRepository
         old.Company = c.Company;
         old.DealValue = c.DealValue;
     }
-    public void Delete(int id) => Store.Customers.RemoveAll(c => c.Id == id);
+    public void Delete(int id) => _customers.RemoveAll(c => c.Id == id);
 }
