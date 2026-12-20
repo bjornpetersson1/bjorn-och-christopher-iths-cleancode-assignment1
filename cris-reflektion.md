@@ -55,9 +55,15 @@ Några saker som är fel:
 - Lista de buggar ni hittade. För varje: vad var det, hur hittade ni den (test, läsning, klickande) och hur rättade ni den?
 
 1. Notes.Razor visar Customer.Name men om namn eller kund saknas krashar sidan. Behöver lägga till ett "?" innan ".name".
+2. Avrundning av pris, med double kan det bli för många decimaler. Hittade när jag gjorde ett test på vad priset förväntas bli.
+3. IDn kan bli dubbletter. Hittade när jag läste befintliga tester.
 
 - Vilken bugg var svårast att se i den gamla koden, och varför? Hjälpte refaktoreringen?
 - Tror du att ni hittade alla? Hur skulle du kunna veta det?
+
+Avrundningsbuggen, pga double. Såg double i koden, gjorde ett karakteriseringstest (VIP_price_with_decimals_has_rounding_error) som låste det. Löste det genom att skapa en avrundningsmetod RoundingToOre i Helpers som gör om price till decimal, och Math.Round med ToEven (Valde ToEven för att tex 1.125 inte går att avrunda utan att lägga till eller ta bort och det blir inte jämnt fördelat om man varje gång väljer det ena, men ToEven balanseras detta genom att alltid avrunda upp eller ner till närmsta jämna tal. 1.125 blir alltid 1.12, 1.35 blir alltid 1.4) och returnerar den som double igen (Det är standard att använda decimal när det kommer till ekonomiska värden, men istället för att byta från double till decimal överallt i koden kunde jag göra det på ett ställe). Gjorde metoden till private för det är bara Calc som använder den i sin return. Tog sedan bort karakteriseringstestet.
+
+Unikt ID-bugg: Count + 1 fungerade inte, tar man bort en och lägger till blir ID samma. Jag lade till två static i Store.cs: NextCustomerId och NextNoteId som kollar Max(id) och lägger till 1 som körs vid start av app, läggs någon mer till räknas den upp utan att använda Max + 1 igen(För att undvika återanvändning av IDn). Då spelar det ingen roll om man plockar bort ett ID, nästa ID är fast så att det aldrig kan bli samma ID. Jag fick också lägga till två rader i testkonstruktors (Store.NextCustomerId = 3, Store.NextNoteId = 1 så att inte ett test påverkar ett annat). Sedan plockade jag bort de inaktuella karakteriseringstesterna: Add_customer_after_deleting_not_the_customer_with_the_highest_id_causes_several_customers_with_same_id, AddNote_after_DeleteNote_gives_duplicate_ids, Add_after_delete_gives_the_new_customer_id_3.
 
 ## 3. SOLID, princip för princip
 
