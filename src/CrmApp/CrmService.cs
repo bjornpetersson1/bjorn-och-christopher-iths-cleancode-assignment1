@@ -42,10 +42,22 @@ public class CrmService : ICrmService
 
     public void Add(Customer c)
     {
+        Validate(c);
+
         if (_customers.GetAll().Any(x => x.Email == c.Email))
             throw new InvalidOperationException("E-post finns redan");
 
         _customers.Add(c);
+    }
+
+    private static void Validate(Customer c)
+    {
+        if (c.Name == "")
+            throw new InvalidOperationException("Namn saknas");
+        if (c.Email == "")
+            throw new InvalidOperationException("E-post saknas");
+        if (!c.Email.Contains("@") || !Helpers.IsValidEmail(c.Email))
+            throw new InvalidOperationException("Ogiltig e-post");
     }
 
     public void Update(Customer c)
