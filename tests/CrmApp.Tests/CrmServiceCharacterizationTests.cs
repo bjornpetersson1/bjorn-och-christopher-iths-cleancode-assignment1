@@ -203,20 +203,18 @@ public class CrmServiceCharacterizationTests
         Assert.Equal("ANNA@example.test", _svc.GetById(3)!.Email);
     }
 
-    // karakterisering: nuvarande beteende, misstänkt.
     [Theory]
-    [InlineData("Björn", "utan-snabel-a")]
-    [InlineData("", "bjorn@example.test")]
-    [InlineData("", "")]
-    public void Add_does_not_validate_name_or_email(string name, string email)
+    [InlineData("Björn", "utan-snabel-a", "Ogiltig e-post")]
+    [InlineData("", "bjorn@example.test", "Namn saknas")]
+    [InlineData("", "", "Namn saknas")]
+    public void Add_rejects_invalid_name_or_email(string name, string email, string expectedMessage)
     {
         var customerToAdd = new Customer { Name = name, Email = email };
 
-        _svc.Add(customerToAdd);
+        var excep = Assert.Throws<InvalidOperationException>(() => _svc.Add(customerToAdd));
 
-        var added = _svc.GetById(3)!;
-        Assert.Equal(name, added.Name);
-        Assert.Equal(email, added.Email);
+        Assert.Equal(expectedMessage, excep.Message);
+        Assert.Equal(2, Store.Customers.Count);
     }
 
     [Fact]
