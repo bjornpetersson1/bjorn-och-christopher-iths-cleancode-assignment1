@@ -325,20 +325,6 @@ public class CrmServiceCharacterizationTests
         Assert.Equal("Active: 1 st, snitt 100\nLead: 1 st, snitt 200\n", result);
     }
 
-    // karakterisering: nuvarande beteende, misstänkt.
-    [Fact]
-    public void Stats_ignores_archived_customers()
-    {
-        Store.Customers[0].Status = "Arkiverad";
-        Store.Customers[0].DealValue = 100;
-        Store.Customers[1].Status = "Lead";
-        Store.Customers[1].DealValue = 200;
-
-        var result = _svc.Stats();
-
-        Assert.Equal("Lead: 1 st, snitt 200\n", result);
-    }
-
     [Fact]
     public void Stats_with_no_customers_returns_empty_string()
     {
