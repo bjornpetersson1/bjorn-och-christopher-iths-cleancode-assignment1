@@ -138,7 +138,7 @@ public class CrmService : ICrmService
 
     public List<Customer> GetPage(List<Customer> customers, int page, int pageSize)
     {
-        return customers.Skip(page * pageSize).Take(pageSize - 1).ToList();
+        return customers.Skip(page * pageSize).Take(pageSize).ToList();
     }
 
     public SaveResult SaveNewCustomer(string name, string email, string company, string type, double dealValue)
