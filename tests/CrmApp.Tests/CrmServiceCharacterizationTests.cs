@@ -58,20 +58,6 @@ public class CrmServiceCharacterizationTests
         Assert.Equal("anna@example.test", customerAnna.Email);
     }
 
-    // karakterisering: nuvarande beteende, misstänkt.
-    [Theory]
-    [InlineData(null)]
-    [InlineData("     ")]
-    public void Update_saves_null_or_whitespace_name(string? name)
-    {
-        var updateCustomerWith = new Customer { Id = 1, Name = name!, Email = "anna@newemail.com"};
-
-        _svc.Update(updateCustomerWith);
-
-        var updatedCustomer = _svc.GetById(1)!;
-        Assert.Equal(name, updatedCustomer.Name);
-    }
-
     [Fact]
     public void Update_customer_saves_four_fields()
     {

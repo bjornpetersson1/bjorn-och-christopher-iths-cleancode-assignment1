@@ -52,7 +52,7 @@ public class CrmService : ICrmService
 
     private static void Validate(Customer c)
     {
-        if (c.Name == "")
+        if (string.IsNullOrWhiteSpace(c.Name))
             throw new InvalidOperationException("Namn saknas");
         if (c.Email == "")
             throw new InvalidOperationException("E-post saknas");
