@@ -12,4 +12,14 @@ public class CustomerTypeTests
 
         Assert.Equal(125, result);
     }
+
+    [Fact]
+    public void Premium_customer_gets_ten_percent_off_before_vat()
+    {
+        var customerType = new PremiumCustomerType();
+
+        var result = customerType.CalculatePrice(100);
+
+        Assert.Equal(112.5, result);
+    }
 }
