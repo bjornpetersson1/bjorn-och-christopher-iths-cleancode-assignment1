@@ -189,6 +189,7 @@ För **varje** princip ni arbetat med (SRP, OCP, LSP, ISP, DIP):
 
 ## 6. Utökningen
 - Vad lade ni till i steg 4? Vad behövde ni **inte** ändra i den gamla koden? Vad visar det?  
+-- Utökningen gjordes 21 december. README och UPPGIFT.md anger 20 december som deadline men läraren flyttade den till 21 december 23:59 den 18 december.  
 -- Christopher lade till kundtypen Reseller som får trettio procent rabatt före moms. Han skrev den testdrivet: ett rött test för `ResellerCustomerType`, sedan klassen, sedan ett rött test via `Pricing.Calc` och till sist registreringen.  
 -- Det enda i den gamla koden som ändrades var en rad i Dictionaryn i `Pricing` (`Helpers.cs:53`). `Pricing.Calc`, `ICustomerType` och de andra kundtyperna rördes inte. `git diff --stat` för utökningen visar fyra filer och 30 tillagda rader och inga borttagna:
   ```
@@ -243,8 +244,6 @@ Hela listan finns i [SMELLS.md](SMELLS.md), med plats, varför det är ett probl
 
 ## 10. AI-deklaration
 
-<!-- UTKAST: fakta om AI-användningen hittills. Skriv om med egna ord innan inlämning och fyll på löpande. -->
-
 Jag har använt AI-stöd: Claude Code (Anthropic, modellen Claude Opus 5.5) i terminalen.
 
 **Planering (14 december):**
@@ -274,7 +273,9 @@ Jag har använt AI-stöd: Claude Code (Anthropic, modellen Claude Opus 5.5) i te
 - Avsnitt 9 och issues (21 december): Claude gick igenom githistorik och issuesen och sammanställde uppdelningen och jag skrev in det i reflektionen. På min begäran satte Claude datumet på reflektionen och bockade av sista rutorna i #34 och #39.
 
 **Kodkontroll inför inlämning:**
-- [Fyll i om KODKONTROLL_PROMPT.md körs. Det räknas som AI-stöd.]
+- Jag körde KODKONTROLL_PROMPT.md i en ny Claude Code-session i en ny klon av repot (21 december). Claude gick också igenom GATES.md i en ny klon och körde `dotnet build` och `dotnet test`.
+- Utifrån svaret ändrade jag inledningen och kolumnnamnet i SMELLS.md, lade till två nya smells som kodkontrollen hittade (momsen i kundtyperna och den statiska `Pricing`) och skrev in den flyttade deadline i avsnitt 6. Claude hjälpte mig att tolka svaret på kontrollprompten. Reflektionsfilerna, som kodkontrollen markerade, tas bort ur repot innan zippen skapas.
+- Det jag medvetet lät vara: anteckningarna i `UnitTest1.cs` är Christophers och fick stå kvar. Kodkontrollen markerade ISP som delvis uppfyllt eftersom `ICrmService` har 17 metoder men jag delade medvetet inte gränssnittet och förklarar varför i avsnitt 3 och 4. De två identiteterna för Christopher i historiken går inte att ändra utan att skriva om historiken.
 
 **Vad jag gjorde själv:**
 - Steg 1: jag körde appen och antecknade det som var fel (15 december). Tre av mina observationer blev senare buggar i #37.
