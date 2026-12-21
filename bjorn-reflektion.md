@@ -188,7 +188,17 @@ För **varje** princip ni arbetat med (SRP, OCP, LSP, ISP, DIP):
 - En hel runda i #34: först `test:` (7a6e6bd), där jag ersatte karakteriseringstestet `Add_does_not_validate_name_or_email` med `Add_rejects_invalid_name_or_email`. Det var rött i alla tre fallen (27 röda totalt). Sedan `refactor:` (f2a5ded), där `Add` började anropa `Validate`. Det blev 24 röda, samma buggtester som innan jag började så inget annat påverkades. Sist uppdaterade jag SMELLS.md (75cc802). Karakteriseringstestet låste att `Add` *inte* validerade så commiten ändrar beteende trots att den heter `refactor:`. Jag lät det röda testet visa ändringen i historiken i stället för att bara ta bort det gamla testet.
 
 ## 6. Utökningen
-- Vad lade ni till i steg 4? Vad behövde ni **inte** ändra i den gamla koden? Vad visar det?
+- Vad lade ni till i steg 4? Vad behövde ni **inte** ändra i den gamla koden? Vad visar det?  
+-- Christopher lade till kundtypen Reseller som får trettio procent rabatt före moms. Han skrev den testdrivet: ett rött test för `ResellerCustomerType`, sedan klassen, sedan ett rött test via `Pricing.Calc` och till sist registreringen.  
+-- Det enda i den gamla koden som ändrades var en rad i Dictionaryn i `Pricing` (`Helpers.cs:53`). `Pricing.Calc`, `ICustomerType` och de andra kundtyperna rördes inte. `git diff --stat` för utökningen visar fyra filer och 30 tillagda rader och inga borttagna:
+  ```
+  src/CrmApp/CustomerTypes/ResellerCustomerType.cs |  9 +++++++++
+  src/CrmApp/Helpers.cs                            |  1 +
+  tests/CrmApp.Tests/CustomerTypeTests.cs          | 10 ++++++++++
+  tests/CrmApp.Tests/UnitTest1.cs                  | 10 ++++++++++
+  ```
+-- Det visar att OCP håller i prisberäkningen. Refaktoreringen i #35 med `ICustomerType` och en Dictionary i stället för en if-kedja gjorde att en ny kundtyp bara blir en ny klass och en rad registrering.  
+-- Men OCP håller bara i `Pricing`. Kundtyperna finns fortfarande som text på flera ställen: i listan i `Customers.razor:60–61`, i `Helpers.cs:30–31` och i `CrmService.cs:157`. Reseller går därför inte att välja i appen utan att ändra sidan. Vi valde att inte fixa det på grund av tidsbrist och för att vi tyckte att vi hade tillräckligt med bevis för att SOLID-refaktoreringen fungerar.
 
 ## 7. Designmönstret
 - Vilket mönster valde ni och vilket problem löste det?
