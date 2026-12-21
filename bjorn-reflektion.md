@@ -214,15 +214,22 @@ Hela listan finns i [SMELLS.md](SMELLS.md), med plats, varför det är ett probl
 -- Global state var planerad att försvinna med repositoryt i steg 3a. Det räcker inte att lägga ett gränssnitt framför `Store`. Repositoryt måste äga sin egen lista annars är datan fortfarande delad. Det var precis det som hände: efter #33 läste repositoryna fortfarande den statiska `Store` så global state fanns kvar bakom gränssnittet. Det upptäckte jag när jag skrev avsnitt 7 och tog bort det i #38 (0c9fdb5), se avsnitt 7. Det som är kvar av global state är `Console` som `SendWelcomeMail` och `Stats` skriver direkt till.
 
 ## 9. Din insats
-- Vad gjorde *du* konkret och vad gjorde din parkollega? Hur delade ni upp arbetet?
+- Vad gjorde *du* konkret och vad gjorde din parkollega? Hur delade ni upp arbetet?  
+-- Vi delade upp arbetet per issue och delvis efter SOLID-princip. Christopher tog DIP och DI (#33) och OCP och LSP (#35). Jag tog SRP och ISP (#34), designmönstret (#38) och smell-loggen (#39). Buggarna i #37 delade vi på.  
+-- Steg 1 och bedömningen av de befintliga testerna gjorde vi tillsammans. Efter det jobbade vi var för sig och mergade till main med daglig kommunikation.  
+-- Vi följde UPPGIFT.md ordning så ibland gjorde vi bara en del av en issue och gick vidare innan den var klar.  
+-- Jag skrev karakteriseringstesterna för Update, Add och Search, flyttade ut validering till Validate och logik ur Razor-sidorna till CrmService, rättade de flesta buggarna i #37, körde täckning och Stryker och skrev om lagringen så att repositoryna äger sin egen data och Store försvann.  
+-- Christopher lade lagringen bakom ICustomerRepository och INoteRepository, kopplade in ICrmService via DI i sidorna, byggde kundtyperna med ICustomerType och Dictionary i Pricing, lade till CanArchive så att Premium inte kastar vid arkivering och rättade öresavrundningen och de unika id:na.  
 - Vad lärde du dig som du inte kunde innan?  
 -- Arrange måste vara komplett för den väg man vill testa. När jag skrev karakteriseringstesterna för Update blev mitt test flera gånger rött på fel ställe eftersom jag inte satte Name eller Email och Customer har "" som standardvärde. Då fastnade anropet på e-post- eller namnkontrollen och kom aldrig fram till vägen jag ville testa. Felmeddelandet och radnumret i stack trace visade direkt var det stoppade.  
 -- Ett grönt test bevisar inte alltid något. I testet för ogiltig e-post hämtade jag först Anna före och efter anropet och jämförde dem men båda variablerna pekade på samma objekt i listan, så jämförelsen kunde aldrig bli röd. Jag ändrade till att jämföra med ett fast värde ("anna@example.test").  
 -- Två asserts i samma test är okej när de kontrollerar samma beteende, t.ex. att Update kastar ett fel och inte hann ändra något. Olika beteenden (som att fyra fält sparas och att Type och Status ignoreras) blev separata tester.  
 -- `Select` omvandlar och `Where` filtrerar. Mitt test för dubbla id efter Delete och Add använde `Select(c => c.Id == 2)`, som ger en bool per kund. Count blev därför alltid lika med antalet kunder och testet var grönt oavsett om buggen fanns. Med `Where` räknas bara kunderna som faktiskt har id 2.  
--- Fällan med referenser kom tillbaka i Add, eftersom Add ändrar id:t på samma objekt som jag skickade in. Att jämföra det objektet med det som GetById returnerar jämför ett värde med sig självt. Jag ändrade till att jämföra med ett fast värde (3).  
--- I ett karakteriseringstest är det koden som har rätt och inte min gissning. För tom sökning och null gissade jag fel och det röda testet visade vad koden faktiskt gör.
-- Vad skulle du göra annorlunda nästa gång?
+
+- Vad skulle du göra annorlunda nästa gång?  
+-- Skriva röda tester för alla buggar först och fixa dem sedan. Jag bytte till det mitt i #37 och det gav en bättre bild av hur många buggar som fanns innan jag började ändra kod.  
+-- Göra mindre issues så att en issue är ett helt arbete. Nu var issues stora och följde UPPGIFT.md så de blev liggande halvklara medan vi gjorde andra delar. Vi gjorde en revidering av issuesen för att matcha upplägget i UPPGIFT.md men vi borde gjort en till för att dom skulle matcha bättre.  
+-- Börja tidigare. Missbedömde storleken av den här labben vilket gjorde att arbetet kändes stressigt och jag kände att jag behövde effektivisera arbetet med ai för att hinna klart. Hade hellre lagt mer tid på manuellt arbete.  
 
 ## 10. AI-deklaration
 
