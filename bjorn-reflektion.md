@@ -261,10 +261,19 @@ Jag har använt AI-stöd: Claude Code (Anthropic, modellen Claude Opus 5.5) i te
 - De tre buggarna från steg 1 (#37, 19 december): Claude påpekade att tre av mina observationer från steg 1 saknades i listan med buggkandidater. Jag beslutade att de var buggar. Jag definierade vad som är rätt beteende: negativt dealvärde stoppas när kunden sparas, namn och företag krävs och priset avrundas i `Pricing.Calc`. Claude skrev de röda testerna och raderna i issue #37 och jag gjorde commiten (71ec2fa).
 - Buggarna, VG-svaret och global state (#37, #38, 20 december): jag förklarade vad jag ville ha, vilken design som skulle gälla och vad som skulle ändras och Claude skrev koden och testerna efter det. Jag redigerade koden och gjorde commitarna. Lät Claude analysera `dotnet test` efter varje ändring.
 - Dokumentationen (20 december): Claude skrev utkast till texterna i reflektionen (avsnitt 2, 3, 4 och 7), raderna i SMELLS.md och uppdateringarna i issue #37 och #38 utifrån mina beslut. Jag redigerade och skrev om efter min egna uppfattning.
-- [Fyll på löpande: har AI använts till att förklara, granska eller generera kod eller tester? Vad ändrade jag själv?]
+- Avsnitt 9 och issues (21 december): Claude gick igenom githistorik och issuesen och sammanställde uppdelningen och jag skrev in det i reflektionen. På min begäran satte Claude datumet på reflektionen och bockade av sista rutorna i #34 och #39.
 
 **Kodkontroll inför inlämning:**
 - [Fyll i om KODKONTROLL_PROMPT.md körs. Det räknas som AI-stöd.]
 
 **Vad jag gjorde själv:**
-- [Fyll i.]
+- Steg 1: jag körde appen och antecknade det som var fel (15 december). Tre av mina observationer blev senare buggar i #37.
+- Steg 2a: jag gick igenom de befintliga testerna, klassade varje test med motivering och skrev ner täckningen (15 och 17 december).
+- Steg 2b: jag isolerade testerna från `Store` och skrev karakteriseringstesterna för Update, Search, Add, Delete, GetById och Archive. Claude granskade dem och pekade på fel som jag rättade.
+- Jag hittade och antecknade code smells och anti-patterns (19 december) innan Claude skrev raderna i SMELLS.md utifrån mina anteckningar.
+- Jag hittade buggarna och LSP-brottet i Archive, avgjorde vad som är en bugg och definierade vad som är rätt beteende. Jag bestämde också att skriva alla röda tester först och sedan fixa.
+- Jag körde Stryker på `CrmService` och använde resultatet för att skärpa testerna.
+- Jag fattade designbesluten: att logiken flyttas till `CrmService`, att valideringen samlas i `Validate`, att repositoryna äger sin egen data och var vi medvetet inte abstraherade.
+- Jag bestämde att arbetsplanen som Claude tog fram (issues #30–#40) bara skulle beskriva var och hur vi skulle leta, inte peka ut buggar eller smells. Jag bestämde också hur arbetet delades upp med Christopher och att issues skulle följa UPPGIFT.md.
+- Generellt skrev jag koden själv tills det började kännas som upprepning. Då tog Claude över och jag granskade och redigerade.
+- Jag kontrollerade appen manuellt, gjorde alla commits och redigerade alla texter efter min egen uppfattning.
