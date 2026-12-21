@@ -84,6 +84,16 @@ public class PricingTests
 
         Assert.Equal(0, result);
     }
+
+    [Fact]
+    public void Reseller_gets_thirty_percent_off_before_vat()
+    {
+        var customer = new Customer { Type = "Reseller" };
+
+        var result = Pricing.Calc(customer, 100);
+
+        Assert.Equal(87.5, result);
+    }
 }
 
 public class HelpersTests
