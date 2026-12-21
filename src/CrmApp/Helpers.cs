@@ -50,6 +50,7 @@ public static class Pricing
         ["Standard"] = DefaultType,
         ["Premium"] = new PremiumCustomerType(),
         ["VIP"] = new VipCustomerType(),
+        ["Reseller"] = new ResellerCustomerType()
     };
 
     public static double Calc(Customer c, double price)
