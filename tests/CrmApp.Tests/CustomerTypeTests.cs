@@ -48,4 +48,14 @@ public class CustomerTypeTests
 
         Assert.False(customer.CanArchive);
     }
+
+    [Fact]
+    public void Reseller_pays_thirty_percent_less_before_vat()
+    {
+        var customerType = new ResellerCustomerType();
+
+        var result = customerType.CalculatePrice(100);
+
+        Assert.Equal(87.5, result);
+    }
 }
