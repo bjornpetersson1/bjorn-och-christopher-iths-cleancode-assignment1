@@ -114,6 +114,19 @@ Behövde sedan ändra två karakteriseringstester: Archiving_a_premium_customer_
 
 - Vad lade ni till i steg 4? Vad behövde ni **inte** ändra i den gamla koden? Vad visar det?
 
+Jag lade till Reseller som kund:
+
+```
+src/CrmApp/CustomerTypes/ResellerCustomerType.cs | 9 +++++++++
+src/CrmApp/Helpers.cs | 1 +
+tests/CrmApp.Tests/CustomerTypeTests.cs | 10 ++++++++++
+tests/CrmApp.Tests/UnitTest1.cs | 10 ++++++++++
+```
+
+För priset behövde jag inte lägga till Reseller på fler än ett ställe och ingen befintlig kodrad behövdes ändrades.
+Innan hade jag behövt lägga till ännu en else if i Calc, nu räcker det med en ny klass och en rad.
+Men om jag vill ha den i rullgardinsmenyn måste jag hårdkoda in den som en option, detta är en smell (shotgun surgery) och inte DRY.
+
 ## 7. Designmönstret
 
 - Vilket mönster valde ni, och vilket problem löste det?
